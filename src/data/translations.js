@@ -6,7 +6,7 @@ export const TRANSLATIONS = {
     headerTagline: 'حوّل أفكارك إلى مستندات وعروض وتصاميم احترافية مجاناً — بدون أي تكلفة API',
     freeBadge: 'مجاني 100% • بدون API',
     installApp: 'تثبيت التطبيق',
-    historyBtn: 'المحفوظات',
+    historyBtn: 'مخزن الأعمال',
     langSwitch: 'English',
     steps: [
       { num: 1, short: 'المسار', title: 'اختر مسار العمل' },
@@ -101,7 +101,20 @@ export const TRANSLATIONS = {
     headingSizeLabel: 'حجم العناوين',
     bodySizeLabel: 'حجم النص',
     handoffTitle: 'الخطوة التالية الذكية — حوّل هذا المخرج مباشرة إلى:',
-    handoffSuccessToast: 'تم نقل المحتوى وتحليله تلقائياً في مسار «{target}»!'
+    handoffSuccessToast: 'تم نقل المحتوى وتحليله تلقائياً في مسار «{target}»!',
+    vaultTitle: 'مخزن الأعمال الشخصي (Smart Vault)',
+    vaultStats: '{count} عمل محفوظ محلياً • {size} مستخدمة',
+    vaultBackupBtn: 'نسخة احتياطية',
+    vaultRestoreBtn: 'استعادة',
+    vaultSearchPlaceholder: 'ابحث في أعمالك المحفوظة بالعنوان أو المحتوى...',
+    vaultAllTab: 'الكل',
+    vaultStarredTab: 'المفضلة',
+    vaultEmpty: 'لا توجد أعمال محفوظة في هذا القسم بعد.',
+    vaultRename: 'إعادة تسمية',
+    vaultLoadMore: 'عرض المزيد',
+    vaultBackupSuccess: 'تم تحميل النسخة الاحتياطية لجميع أعمالك بنجاح!',
+    vaultRestoreSuccess: 'تمت استعادة {count} عمل إلى مخزنك الشخصي!',
+    vaultRestoreError: 'ملف النسخة الاحتياطية غير صالح.'
   },
   en: {
     brand: 'Anubisland',
@@ -110,7 +123,7 @@ export const TRANSLATIONS = {
     headerTagline: 'Turn your ideas into polished Word, PowerPoint, PDF & visual outputs for free — zero API cost',
     freeBadge: '100% Free • No API Cost',
     installApp: 'Install App',
-    historyBtn: 'Saved',
+    historyBtn: 'My Vault',
     langSwitch: 'العربية',
     steps: [
       { num: 1, short: 'Workflow', title: 'Choose Workflow' },
@@ -205,6 +218,19 @@ export const TRANSLATIONS = {
     headingSizeLabel: 'Heading Size',
     bodySizeLabel: 'Body Size',
     handoffTitle: 'Smart Next Step — Transform This Output Into:',
-    handoffSuccessToast: 'Content handed off and analyzed in "{target}"!'
+    handoffSuccessToast: 'Content handed off and analyzed in "{target}"!',
+    vaultTitle: 'Personal Smart Vault',
+    vaultStats: '{count} saved works locally • {size} used',
+    vaultBackupBtn: 'Backup',
+    vaultRestoreBtn: 'Restore',
+    vaultSearchPlaceholder: 'Search your saved works by title or snippet...',
+    vaultAllTab: 'All',
+    vaultStarredTab: 'Starred',
+    vaultEmpty: 'No saved works in this category yet.',
+    vaultRename: 'Rename',
+    vaultLoadMore: 'Load More',
+    vaultBackupSuccess: 'Backup file downloaded successfully!',
+    vaultRestoreSuccess: 'Restored {count} works into your Smart Vault!',
+    vaultRestoreError: 'Invalid backup JSON file.'
   }
 };

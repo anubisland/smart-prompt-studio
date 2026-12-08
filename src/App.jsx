@@ -37,8 +37,18 @@ import {
 } from './skills/skillRegistry';
 import StudioPreview from './components/StudioPreview';
 import DesignStudioBar from './components/DesignStudioBar';
-
-const HISTORY_STORAGE_KEY = 'anubisland_smart_prompt_history_v1';
+import VaultModal from './components/VaultModal';
+import {
+  deleteVaultItem,
+  exportVaultBackup,
+  getVaultPayload,
+  importVaultBackup,
+  listVaultMeta,
+  migrateLegacyHistory,
+  renameVaultItem,
+  saveVaultItem,
+  toggleVaultStar
+} from './utils/vaultDb';
 
 export default function App() {
   const [lang, setLang] = useState('ar');
@@ -66,13 +76,7 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [historyImportMode, setHistoryImportMode] = useState(false);
-  const [history, setHistory] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  });
+  const [history, setHistory] = useState([]);
   const [installPromptEvent, setInstallPromptEvent] = useState(null);
 
   const previewRef = useRef(null);
@@ -98,6 +102,23 @@ export default function App() {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
+
+  // Load IndexedDB Smart Vault metadata (with automatic one-time legacy migration)
+  const refreshVault = async () => {
+    try {
+      const metas = await listVaultMeta();
+      setHistory(metas);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    (async () => {
+      await migrateLegacyHistory();
+      await refreshVault();
+    })();
+  }, []);
 
   // Capture PWA install prompt
   useEffect(() => {
@@ -290,30 +311,28 @@ export default function App() {
     }
   };
 
-  const handleSaveHistory = () => {
+  const handleSaveHistory = async () => {
     if (!aiResponse.trim()) return;
-    const entry = {
-      id: Date.now().toString(),
-      workflowId: selectedWorkflow.id,
-      title: parsedDoc.title || selectedWorkflow.title[lang],
-      response: aiResponse,
-      viewMode,
-      designConfig,
-      createdAt: new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US')
-    };
-    const next = [entry, ...history].slice(0, 20);
-    setHistory(next);
     try {
-      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
+      await saveVaultItem({
+        workflowId: selectedWorkflow.id,
+        title: parsedDoc.title || selectedWorkflow.title[lang],
+        response: aiResponse,
+        viewMode,
+        designConfig,
+        createdAtLabel: new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US')
+      });
+      await refreshVault();
+      showToast(t.savedToast);
     } catch {
-      // ignore storage quota errors
+      showToast(t.exportError);
     }
-    showToast(t.savedToast);
   };
 
-  const handleLoadHistoryItem = (item) => {
+  const handleLoadHistoryItem = async (item) => {
+    const fullResponse = await getVaultPayload(item.id);
     if (historyImportMode) {
-      setSourceContent(item.response);
+      setSourceContent(fullResponse);
       setInputMode('source');
       if (!idea.trim()) setIdea(item.title || '');
       setShowHistory(false);
@@ -323,17 +342,56 @@ export default function App() {
     }
 
     setSelectedWorkflowId(item.workflowId);
-    setAiResponse(item.response);
+    setAiResponse(fullResponse);
     setViewMode(item.viewMode || 'document');
     if (item.designConfig) setDesignConfig(item.designConfig);
     setShowHistory(false);
     setStep(4);
   };
 
-  const handleDeleteHistoryItem = (id) => {
-    const next = history.filter((h) => h.id !== id);
-    setHistory(next);
-    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
+  const handleToggleVaultStar = async (id) => {
+    await toggleVaultStar(id);
+    await refreshVault();
+  };
+
+  const handleRenameVaultItem = async (id, newTitle) => {
+    await renameVaultItem(id, newTitle);
+    await refreshVault();
+  };
+
+  const handleDeleteHistoryItem = async (id) => {
+    await deleteVaultItem(id);
+    await refreshVault();
+  };
+
+  const handleVaultBackupExport = async () => {
+    try {
+      const backup = await exportVaultBackup();
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `anubisland-smart-vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(t.vaultBackupSuccess);
+    } catch {
+      showToast(t.exportError);
+    }
+  };
+
+  const handleVaultBackupImport = async (file) => {
+    try {
+      const text = await file.text();
+      const json = JSON.parse(text);
+      const count = await importVaultBackup(json);
+      await refreshVault();
+      showToast(t.vaultRestoreSuccess.replace('{count}', String(count)));
+    } catch {
+      showToast(t.vaultRestoreError);
+    }
   };
 
   const handleInstallPwa = async () => {
@@ -1078,71 +1136,24 @@ export default function App() {
 
       <footer className="app-footer">{t.footerText}</footer>
 
-      {/* HISTORY MODAL */}
-      {showHistory && (
-        <div
-          className="modal-backdrop"
-          onClick={() => {
-            setShowHistory(false);
-            setHistoryImportMode(false);
-          }}
-        >
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>{historyImportMode ? t.pickFromHistoryBtn : t.historyTitle}</h3>
-              <button
-                type="button"
-                className="header-btn"
-                onClick={() => {
-                  setShowHistory(false);
-                  setHistoryImportMode(false);
-                }}
-                aria-label={t.close}
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="modal-body">
-              {history.length === 0 ? (
-                <p style={{ color: '#64748b', textAlign: 'center', padding: '24px 0' }}>
-                  {t.historyEmpty}
-                </p>
-              ) : (
-                history.map((item) => (
-                  <div className="history-item" key={item.id}>
-                    <div>
-                      <strong style={{ display: 'block', color: '#0b1b3b' }}>{item.title}</strong>
-                      <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                        {item.createdAt}
-                      </span>
-                    </div>
-                    <div className="toolbar-group">
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        style={{ padding: '7px 12px', fontSize: '0.8rem' }}
-                        onClick={() => handleLoadHistoryItem(item)}
-                      >
-                        {historyImportMode ? t.pickFromHistoryBtn : t.loadSaved}
-                      </button>
-                      {!historyImportMode && (
-                        <button
-                          type="button"
-                          className="btn btn-ghost"
-                          style={{ padding: '7px 10px', fontSize: '0.8rem' }}
-                          onClick={() => handleDeleteHistoryItem(item.id)}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* PERSONAL SMART VAULT MODAL (IndexedDB) */}
+      <VaultModal
+        isOpen={showHistory}
+        onClose={() => {
+          setShowHistory(false);
+          setHistoryImportMode(false);
+        }}
+        items={history}
+        importMode={historyImportMode}
+        lang={lang}
+        t={t}
+        onOpenItem={handleLoadHistoryItem}
+        onToggleStar={handleToggleVaultStar}
+        onRenameItem={handleRenameVaultItem}
+        onDeleteItem={handleDeleteHistoryItem}
+        onBackupExport={handleVaultBackupExport}
+        onBackupImport={handleVaultBackupImport}
+      />
 
       {/* TOAST */}
       {toast && (
