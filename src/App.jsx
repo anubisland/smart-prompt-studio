@@ -250,8 +250,12 @@ export default function App() {
         <div className="header-inner">
           <div className="header-top-row">
             <div className="brand-lockup" onClick={() => setStep(1)} role="button" tabIndex={0}>
-              <div className="app-icon-frame">
-                <img src="./assets/icons/app-icon.png" alt="Smart Prompt Studio" />
+              <div className="brand-banner-wrap">
+                <img
+                  src="./assets/icons/header-banner.png"
+                  alt={`${t.appTitle} | ${t.appSubtitle}`}
+                  className="brand-banner-img"
+                />
               </div>
               <div className="brand-meta">
                 <div className="brand-pill-row">
@@ -261,8 +265,7 @@ export default function App() {
                   </span>
                   <span className="free-pill">{t.freeBadge}</span>
                 </div>
-                <h1 className="brand-title">{t.appTitle}</h1>
-                <p className="brand-subtitle">{t.appSubtitle}</p>
+                <p className="header-tagline-inline">{t.headerTagline}</p>
               </div>
             </div>
 
@@ -295,8 +298,6 @@ export default function App() {
               </button>
             </div>
           </div>
-
-          <p className="header-tagline">{t.headerTagline}</p>
 
           <nav className="stepper-bar" aria-label="Progress">
             {t.steps.map((s) => {

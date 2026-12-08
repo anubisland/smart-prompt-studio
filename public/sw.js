@@ -1,9 +1,10 @@
-const CACHE_NAME = 'smart-prompt-studio-v1';
+const CACHE_NAME = 'smart-prompt-studio-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/icons/app-icon.png',
+  './assets/icons/header-banner.png',
   './assets/icons/workflow-lectures.png',
   './assets/icons/workflow-presentations.png',
   './assets/icons/workflow-design.png',
