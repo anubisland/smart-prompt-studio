@@ -1365,11 +1365,12 @@ textarea {
 
 .app-footer {
   text-align: center;
-  padding: 20px;
-  font-size: 0.84rem;
-  color: var(--ink-500);
-  border-top: 1px solid #e5ebf5;
-  background: #ffffff;
+  padding: 20px 24px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0b1220;
+  border-top: 2px solid #bfdbfe;
+  background: linear-gradient(135deg, #dbeafe 0%, #e7f1ff 50%, #d4e6ff 100%);
 }
 
 @media (max-width: 760px) {
