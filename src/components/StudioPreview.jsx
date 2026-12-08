@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Copy, Check, Sparkles } from 'lucide-react';
 import { parseInlineTokens } from '../utils/markdownParser';
+import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
 
-function InlineRichText({ text }) {
+function InlineRichText({ text, accentColor }) {
   const tokens = parseInlineTokens(text);
   return tokens.map((token, idx) => {
     if (token.type === 'bold') return <strong key={idx}>{token.value}</strong>;
@@ -12,11 +13,11 @@ function InlineRichText({ text }) {
         <code
           key={idx}
           style={{
-            background: '#eef2f9',
+            background: 'rgba(148, 163, 184, 0.16)',
             padding: '1px 6px',
             borderRadius: '6px',
             fontSize: '0.88em',
-            color: '#0b1b3b'
+            color: accentColor || '#0b1b3b'
           }}
         >
           {token.value}
@@ -33,15 +34,39 @@ export default function StudioPreview({
   slides,
   viewMode,
   workflow,
+  designConfig,
   t,
   uiLang
 }) {
   const [slideIdx, setSlideIdx] = useState(0);
   const [copiedCodeIdx, setCopiedCodeIdx] = useState(null);
 
+  const theme = getThemeById(designConfig?.themeId);
+  const c = theme.colors;
+  const fontFamily = `'${designConfig?.font || 'Cairo'}', 'Cairo', 'Plus Jakarta Sans', sans-serif`;
+  const headingPreset =
+    SIZE_PRESETS.heading.find((s) => s.id === designConfig?.headingSize) || SIZE_PRESETS.heading[1];
+  const bodyPreset =
+    SIZE_PRESETS.body.find((s) => s.id === designConfig?.bodySize) || SIZE_PRESETS.body[1];
+
   const safeSlideIdx = slides.length ? Math.min(slideIdx, slides.length - 1) : 0;
   const activeSlide = slides[safeSlideIdx];
   const contentDir = parsed.isArabic ? 'rtl' : 'ltr';
+
+  const themeVars = {
+    '--t-primary': c.primary,
+    '--t-secondary': c.secondary,
+    '--t-accent': c.accent,
+    '--t-accent-soft': c.accentSoft,
+    '--t-bg': c.bg,
+    '--t-surface': c.surface,
+    '--t-text': c.text,
+    '--t-muted': c.muted,
+    '--t-border': c.border,
+    '--t-font': fontFamily,
+    '--t-h-scale': headingPreset.cssScale,
+    '--t-body-px': `${bodyPreset.cssPx}px`
+  };
 
   const handleCopyBlock = async (text, idx) => {
     try {
@@ -54,49 +79,219 @@ export default function StudioPreview({
   };
 
   if (viewMode === 'slides' && slides.length > 0) {
+    const layout = activeSlide.layout || 'BULLETS';
+    const isCover = activeSlide.isCover || layout === 'COVER';
+    const isClosing = layout === 'CLOSING';
+    const isDarkCanvas = isCover || isClosing || theme.isDarkSlide;
+
     return (
-      <div className="preview-stage">
+      <div className="preview-stage" style={themeVars}>
         <div className="slides-stage">
           <div
             ref={previewRef}
             dir={contentDir}
-            className={`slide-frame ${activeSlide.isCover ? 'cover' : 'content'}`}
+            className={`slide-frame frame-${theme.frameStyle} ${isCover ? 'cover' : 'content'} ${
+              isDarkCanvas ? 'slide-dark' : 'slide-light'
+            }`}
+            style={{
+              fontFamily,
+              background: isCover || isClosing
+                ? `linear-gradient(135deg, ${c.primary} 0%, ${c.secondary} 100%)`
+                : c.bg,
+              color: isDarkCanvas ? '#FFFFFF' : c.text,
+              borderColor: c.border
+            }}
           >
-            {activeSlide.isCover ? (
-              <>
-                <div className="doc-banner-kicker">
+            {isCover ? (
+              <div className="slide-cover-inner">
+                <div className="doc-banner-kicker" style={{ color: c.accent }}>
                   <Sparkles size={15} />
-                  <span>
-                    ANUBISLAND • {workflow.title[uiLang]}
-                  </span>
+                  <span>ANUBISLAND • {workflow.title[uiLang]}</span>
                 </div>
-                <h1 style={{ margin: '6px 0 12px', fontSize: 'clamp(1.5rem, 3vw, 2.2rem)' }}>
+                <h1
+                  style={{
+                    margin: '8px 0 14px',
+                    fontSize: `calc(clamp(1.5rem, 3vw, 2.25rem) * ${headingPreset.cssScale})`,
+                    color: '#FFFFFF'
+                  }}
+                >
                   {activeSlide.title}
                 </h1>
                 {(activeSlide.subtitle || activeSlide.bullets[0]) && (
-                  <p style={{ margin: 0, color: '#d6e4ff', fontSize: '1.08rem', maxWidth: '85%' }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      color: 'rgba(255,255,255,0.86)',
+                      fontSize: `${bodyPreset.cssPx + 2}px`,
+                      maxWidth: '88%'
+                    }}
+                  >
                     {activeSlide.subtitle || activeSlide.bullets[0]}
                   </p>
                 )}
-              </>
+              </div>
             ) : (
               <>
-                <div className="slide-header-band">
-                  <h2>{activeSlide.title}</h2>
-                  <span dir="ltr" style={{ color: '#e8c96b', fontSize: '0.84rem', fontWeight: 800 }}>
+                <div
+                  className="slide-header-band"
+                  style={{
+                    background: isClosing ? 'rgba(0,0,0,0.22)' : c.primary,
+                    borderBottomColor: c.accent
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <h2 style={{ fontSize: `calc(clamp(1.08rem, 2vw, 1.45rem) * ${headingPreset.cssScale})` }}>
+                      {activeSlide.title}
+                    </h2>
+                    <span className="layout-pill">{layout}</span>
+                  </div>
+                  <span dir="ltr" style={{ color: c.accent, fontSize: '0.84rem', fontWeight: 800 }}>
                     {safeSlideIdx + 1} / {slides.length}
                   </span>
                 </div>
-                <div className="slide-body-list">
-                  {activeSlide.bullets.map((bullet, i) => (
-                    <div className="slide-bullet" key={i}>
-                      <span className="slide-diamond">◆</span>
-                      <span>
-                        <InlineRichText text={bullet} />
-                      </span>
+
+                {/* KPI LAYOUT */}
+                {layout === 'KPI' && activeSlide.kpis?.length > 0 ? (
+                  <div className="slide-kpi-grid">
+                    {activeSlide.kpis.map((kpi, i) => (
+                      <div
+                        className="slide-kpi-card"
+                        key={i}
+                        style={{
+                          background: c.surface,
+                          borderColor: c.border,
+                          borderTopColor: c.accent
+                        }}
+                      >
+                        <div className="slide-kpi-value" style={{ color: theme.isDarkSlide ? c.accent : c.primary }}>
+                          {kpi.metric}
+                        </div>
+                        <div className="slide-kpi-label" style={{ color: c.muted, fontSize: `${bodyPreset.cssPx - 1}px` }}>
+                          {kpi.label}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : layout === 'TWO_COL' && activeSlide.columns?.length >= 2 ? (
+                  /* TWO COLUMNS LAYOUT */
+                  <div className="slide-two-col">
+                    {activeSlide.columns.map((col, idx) => (
+                      <div
+                        className="slide-col-card"
+                        key={idx}
+                        style={{
+                          background: c.surface,
+                          borderColor: c.border
+                        }}
+                      >
+                        <h3 style={{ color: theme.isDarkSlide ? c.accent : c.primary, borderBottomColor: c.accent }}>
+                          {col.heading}
+                        </h3>
+                        <div className="slide-col-list">
+                          {col.items.map((item, j) => (
+                            <div className="slide-bullet" key={j} style={{ color: c.text, fontSize: `${bodyPreset.cssPx}px` }}>
+                              <span className="slide-diamond" style={{ color: c.accent }}>◆</span>
+                              <span>
+                                <InlineRichText text={item} accentColor={c.accent} />
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : layout === 'TIMELINE' && activeSlide.bullets?.length > 0 ? (
+                  /* TIMELINE LAYOUT */
+                  <div className="slide-timeline-grid">
+                    {activeSlide.bullets.slice(0, 4).map((stepItem, i) => (
+                      <div
+                        className="slide-timeline-card"
+                        key={i}
+                        style={{ background: c.surface, borderColor: c.border }}
+                      >
+                        <span
+                          className="slide-timeline-num"
+                          style={{ background: c.accent, color: '#0B1B3B' }}
+                        >
+                          {i + 1}
+                        </span>
+                        <div style={{ color: c.text, fontSize: `${bodyPreset.cssPx - 0.5}px`, lineHeight: 1.55 }}>
+                          <InlineRichText text={stepItem} accentColor={c.accent} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : layout === 'TABLE' && activeSlide.table ? (
+                  /* TABLE LAYOUT */
+                  <div className="slide-table-stage">
+                    <div className="doc-table-wrap" style={{ margin: 0, borderColor: c.border }}>
+                      <table className="doc-table">
+                        <thead>
+                          <tr>
+                            {activeSlide.table.headers.map((h, i) => (
+                              <th key={i} style={{ background: c.primary }}>
+                                {h}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {activeSlide.table.rows.map((r, rIdx) => (
+                            <tr key={rIdx}>
+                              {activeSlide.table.headers.map((_, cIdx) => (
+                                <td
+                                  key={cIdx}
+                                  style={{
+                                    color: c.text,
+                                    background: rIdx % 2 === 0 ? c.bg : c.surface
+                                  }}
+                                >
+                                  {r[cIdx] || ''}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ) : layout === 'QUOTE' ? (
+                  /* QUOTE LAYOUT */
+                  <div className="slide-quote-stage">
+                    <div
+                      className="slide-quote-card"
+                      style={{
+                        background: c.accentSoft,
+                        borderInlineStartColor: c.accent,
+                        color: c.text
+                      }}
+                    >
+                      <span className="slide-quote-mark" style={{ color: c.accent }}>“</span>
+                      <p style={{ fontSize: `calc(1.3rem * ${headingPreset.cssScale})` }}>
+                        {activeSlide.subtitle || activeSlide.bullets[0] || activeSlide.title}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  /* DEFAULT BULLETS / CLOSING LAYOUT */
+                  <div className="slide-body-list">
+                    {activeSlide.bullets.map((bullet, i) => (
+                      <div
+                        className="slide-bullet"
+                        key={i}
+                        style={{
+                          color: isDarkCanvas ? '#F1F5F9' : c.text,
+                          fontSize: `${bodyPreset.cssPx}px`
+                        }}
+                      >
+                        <span className="slide-diamond" style={{ color: c.accent }}>◆</span>
+                        <span>
+                          <InlineRichText text={bullet} accentColor={c.accent} />
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -142,38 +337,50 @@ export default function StudioPreview({
     );
   }
 
+  /* DOCUMENT & VISUAL CARD VIEW */
   return (
     <div
       ref={previewRef}
       dir={contentDir}
-      className="preview-stage"
-      style={
-        viewMode === 'visual'
-          ? {
-              borderColor: '#d4af37',
-              background: 'linear-gradient(180deg, #ffffff 0%, #fcfaf3 100%)'
-            }
-          : undefined
-      }
+      className={`preview-stage themed-doc frame-${theme.frameStyle} ${theme.isDarkSlide ? 'doc-dark' : ''}`}
+      style={{
+        ...themeVars,
+        fontFamily,
+        background: c.bg,
+        borderColor: c.border,
+        color: c.text
+      }}
     >
-      <div className="doc-banner">
-        <div className="doc-banner-kicker">
+      <div
+        className="doc-banner"
+        style={{
+          background: `linear-gradient(135deg, ${c.primary} 0%, ${c.secondary} 100%)`,
+          borderBottomColor: c.accent
+        }}
+      >
+        <div className="doc-banner-kicker" style={{ color: c.accent }}>
           <Sparkles size={15} />
-          <span>
-            ANUBISLAND • {workflow.title[parsed.isArabic ? 'ar' : 'en']}
-          </span>
+          <span>ANUBISLAND • {workflow.title[parsed.isArabic ? 'ar' : 'en']}</span>
         </div>
-        <h1>{parsed.title || workflow.title[parsed.isArabic ? 'ar' : 'en']}</h1>
-        {parsed.subtitle && <p>{parsed.subtitle}</p>}
+        <h1 style={{ fontSize: `calc(clamp(1.35rem, 2.5vw, 1.85rem) * ${headingPreset.cssScale})` }}>
+          {parsed.title || workflow.title[parsed.isArabic ? 'ar' : 'en']}
+        </h1>
+        {parsed.subtitle && <p style={{ fontSize: `${bodyPreset.cssPx}px` }}>{parsed.subtitle}</p>}
       </div>
 
-      <div className="doc-body">
+      <div className="doc-body" style={{ fontSize: `${bodyPreset.cssPx}px`, color: c.text }}>
         {parsed.colors.length > 0 && (
-          <div className="palette-strip">
-            <p className="palette-title">{t.paletteTitle}</p>
+          <div className="palette-strip" style={{ background: c.surface, borderColor: c.border }}>
+            <p className="palette-title" style={{ color: theme.isDarkSlide ? c.accent : c.primary }}>
+              {t.paletteTitle}
+            </p>
             <div className="palette-swatches">
               {parsed.colors.map((hex) => (
-                <div className="swatch-item" key={hex}>
+                <div
+                  className="swatch-item"
+                  key={hex}
+                  style={{ background: c.bg, borderColor: c.border, color: c.text }}
+                >
                   <span className="swatch-dot" style={{ background: hex }} />
                   <span>{hex}</span>
                 </div>
@@ -185,15 +392,32 @@ export default function StudioPreview({
         {parsed.blocks.map((block, idx) => {
           if (block.type === 'heading') {
             return block.level <= 2 ? (
-              <h2 key={idx}>{block.text}</h2>
+              <h2
+                key={idx}
+                style={{
+                  color: theme.isDarkSlide ? c.accent : c.primary,
+                  borderBottomColor: c.accent,
+                  fontSize: `calc(1.2rem * ${headingPreset.cssScale})`
+                }}
+              >
+                {block.text}
+              </h2>
             ) : (
-              <h3 key={idx}>{block.text}</h3>
+              <h3
+                key={idx}
+                style={{
+                  color: theme.isDarkSlide ? '#E2E8F0' : c.secondary,
+                  fontSize: `calc(1.04rem * ${headingPreset.cssScale})`
+                }}
+              >
+                {block.text}
+              </h3>
             );
           }
           if (block.type === 'paragraph') {
             return (
-              <p key={idx}>
-                <InlineRichText text={block.text} />
+              <p key={idx} style={{ color: c.text, fontSize: `${bodyPreset.cssPx}px` }}>
+                <InlineRichText text={block.text} accentColor={c.accent} />
               </p>
             );
           }
@@ -201,8 +425,8 @@ export default function StudioPreview({
             return (
               <ul key={idx}>
                 {block.items.map((item, i) => (
-                  <li key={i}>
-                    <InlineRichText text={item} />
+                  <li key={i} style={{ color: c.text, fontSize: `${bodyPreset.cssPx}px` }}>
+                    <InlineRichText text={item} accentColor={c.accent} />
                   </li>
                 ))}
               </ul>
@@ -212,8 +436,8 @@ export default function StudioPreview({
             return (
               <ol key={idx}>
                 {block.items.map((item, i) => (
-                  <li key={i}>
-                    <InlineRichText text={item} />
+                  <li key={i} style={{ color: c.text, fontSize: `${bodyPreset.cssPx}px` }}>
+                    <InlineRichText text={item} accentColor={c.accent} />
                   </li>
                 ))}
               </ol>
@@ -221,20 +445,28 @@ export default function StudioPreview({
           }
           if (block.type === 'quote') {
             return (
-              <div className="doc-quote" key={idx}>
-                <InlineRichText text={block.text} />
+              <div
+                className="doc-quote"
+                key={idx}
+                style={{
+                  background: c.accentSoft,
+                  borderInlineStartColor: c.accent,
+                  color: c.text
+                }}
+              >
+                <InlineRichText text={block.text} accentColor={c.accent} />
               </div>
             );
           }
           if (block.type === 'table') {
             return (
-              <div className="doc-table-wrap" key={idx}>
+              <div className="doc-table-wrap" key={idx} style={{ borderColor: c.border }}>
                 <table className="doc-table">
                   <thead>
                     <tr>
                       {block.headers.map((h, i) => (
-                        <th key={i}>
-                          <InlineRichText text={h} />
+                        <th key={i} style={{ background: c.primary }}>
+                          <InlineRichText text={h} accentColor={c.accent} />
                         </th>
                       ))}
                     </tr>
@@ -243,8 +475,14 @@ export default function StudioPreview({
                     {block.rows.map((r, rIdx) => (
                       <tr key={rIdx}>
                         {block.headers.map((_, cIdx) => (
-                          <td key={cIdx}>
-                            <InlineRichText text={r[cIdx] || ''} />
+                          <td
+                            key={cIdx}
+                            style={{
+                              color: c.text,
+                              background: rIdx % 2 === 0 ? c.bg : c.surface
+                            }}
+                          >
+                            <InlineRichText text={r[cIdx] || ''} accentColor={c.accent} />
                           </td>
                         ))}
                       </tr>
@@ -288,7 +526,7 @@ export default function StudioPreview({
             return (
               <hr
                 key={idx}
-                style={{ border: 'none', borderTop: '1.5px solid #e2e8f0', margin: '20px 0' }}
+                style={{ border: 'none', borderTop: `1.5px solid ${c.border}`, margin: '20px 0' }}
               />
             );
           }
@@ -296,9 +534,12 @@ export default function StudioPreview({
         })}
       </div>
 
-      <div className="doc-footer">
-        <span>Anubisland • Smart Prompt Studio</span>
-        <span>جسر البرومبت الذكي</span>
+      <div
+        className="doc-footer"
+        style={{ background: c.surface, borderTopColor: c.border, color: c.muted }}
+      >
+        <span>Anubisland • Smart Prompt Bridge</span>
+        <span>{theme.name[parsed.isArabic ? 'ar' : 'en']}</span>
       </div>
     </div>
   );

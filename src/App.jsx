@@ -11,11 +11,13 @@ import {
   FileImage,
   FileSpreadsheet,
   FileText,
+  FileUp,
   Globe,
   History,
   Image as ImageIcon,
   Layers,
   Presentation,
+  Repeat2,
   Sparkles,
   Trash2,
   Wand2,
@@ -24,10 +26,17 @@ import {
 import { TRANSLATIONS } from './data/translations';
 import { WORKFLOWS } from './data/workflows';
 import { AI_MODELS } from './data/aiModels';
-import { buildSmartPrompt } from './utils/promptEngine';
 import { parseMarkdownDocument, parseSlidesFromMarkdown } from './utils/markdownParser';
 import { exportToDocx, exportToPdf, exportToPng, exportToPptx } from './utils/exporters';
+import { getDefaultThemeForWorkflow, getThemeById } from './skills/themeLibrary';
+import { analyzeSourceContent, extractTextFromUploadedFile } from './skills/contentAnalyzer';
+import {
+  compileSkillPrompt,
+  HANDOFF_TARGETS,
+  SKILL_EXTRA_FIELDS
+} from './skills/skillRegistry';
 import StudioPreview from './components/StudioPreview';
+import DesignStudioBar from './components/DesignStudioBar';
 
 const HISTORY_STORAGE_KEY = 'anubisland_smart_prompt_history_v1';
 
@@ -35,16 +44,27 @@ export default function App() {
   const [lang, setLang] = useState('ar');
   const [step, setStep] = useState(1);
   const [selectedWorkflowId, setSelectedWorkflowId] = useState(null);
+  const [inputMode, setInputMode] = useState('new'); // 'new' | 'source'
   const [idea, setIdea] = useState('');
+  const [sourceContent, setSourceContent] = useState('');
   const [answers, setAnswers] = useState({});
+  const [extraValues, setExtraValues] = useState({});
+  const [designConfig, setDesignConfig] = useState({
+    themeId: 'royal-navy-gold',
+    font: 'Cairo',
+    headingSize: 'lg',
+    bodySize: 'md'
+  });
   const [outputLang, setOutputLang] = useState('ar');
   const [selectedModelId, setSelectedModelId] = useState('chatgpt');
   const [customPrompt, setCustomPrompt] = useState('');
+  const [promptEditedManually, setPromptEditedManually] = useState(false);
   const [aiResponse, setAiResponse] = useState('');
   const [viewMode, setViewMode] = useState('document');
   const [exportingType, setExportingType] = useState(null);
   const [toast, setToast] = useState('');
   const [showHistory, setShowHistory] = useState(false);
+  const [historyImportMode, setHistoryImportMode] = useState(false);
   const [history, setHistory] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '[]');
@@ -55,6 +75,7 @@ export default function App() {
   const [installPromptEvent, setInstallPromptEvent] = useState(null);
 
   const previewRef = useRef(null);
+  const fileInputRef = useRef(null);
   const toastTimerRef = useRef(null);
 
   const t = TRANSLATIONS[lang];
@@ -65,6 +86,10 @@ export default function App() {
   const selectedModel = useMemo(
     () => AI_MODELS.find((m) => m.id === selectedModelId) || AI_MODELS[0],
     [selectedModelId]
+  );
+  const sourceAnalysis = useMemo(
+    () => (sourceContent.trim() ? analyzeSourceContent(sourceContent) : null),
+    [sourceContent]
   );
 
   // Sync HTML dir & lang
@@ -86,18 +111,33 @@ export default function App() {
   const showToast = (msg) => {
     setToast(msg);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(''), 3400);
+    toastTimerRef.current = setTimeout(() => setToast(''), 3600);
   };
 
-  const handleSelectWorkflow = (wf) => {
+  const initWorkflowState = (wf, { preserveSource = false } = {}) => {
     setSelectedWorkflowId(wf.id);
     const defaultAnswers = {};
     wf.questions.forEach((q) => {
       defaultAnswers[q.id] = q.options[0][lang];
     });
     setAnswers(defaultAnswers);
+    setExtraValues({});
     setViewMode(wf.defaultView || 'document');
     setOutputLang(lang);
+    const defaultTheme = getDefaultThemeForWorkflow(wf.id);
+    setDesignConfig((prev) => ({
+      ...prev,
+      themeId: defaultTheme.id
+    }));
+    if (!preserveSource) {
+      setInputMode('new');
+      setSourceContent('');
+    }
+    setPromptEditedManually(false);
+  };
+
+  const handleSelectWorkflow = (wf) => {
+    initWorkflowState(wf, { preserveSource: false });
     setStep(2);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -110,21 +150,75 @@ export default function App() {
     }
   };
 
+  const buildCurrentPrompt = (modelOverrideId) => {
+    const activeTheme = getThemeById(designConfig.themeId);
+    return compileSkillPrompt({
+      workflow: selectedWorkflow,
+      idea,
+      sourceContent: inputMode === 'source' ? sourceContent : '',
+      answers,
+      extraValues,
+      theme: activeTheme,
+      outputLang,
+      uiLang: lang,
+      modelId: modelOverrideId || selectedModelId
+    });
+  };
+
   const handleGeneratePrompt = () => {
-    if (!idea.trim()) {
+    const hasIdea = idea.trim().length > 0;
+    const hasSource = inputMode === 'source' && sourceContent.trim().length > 0;
+    if (!hasIdea && !hasSource) {
       showToast(t.ideaRequiredToast);
       return;
     }
-    const generated = buildSmartPrompt({
-      workflow: selectedWorkflow,
-      idea,
-      answers,
-      outputLang,
-      uiLang: lang
-    });
+    const generated = buildCurrentPrompt(selectedModelId);
     setCustomPrompt(generated);
+    setPromptEditedManually(false);
     setStep(3);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectModel = (modelId) => {
+    setSelectedModelId(modelId);
+    if (!promptEditedManually && selectedWorkflowId) {
+      setCustomPrompt(buildCurrentPrompt(modelId));
+    }
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const extracted = await extractTextFromUploadedFile(file);
+      setSourceContent(extracted);
+      setInputMode('source');
+      const analysis = analyzeSourceContent(extracted);
+      if (analysis?.firstTitle && !idea.trim()) {
+        setIdea(analysis.firstTitle);
+      }
+      showToast(t.fileLoadedToast);
+    } catch {
+      showToast(t.fileUnsupportedToast);
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleSmartHandoff = (targetWorkflowId) => {
+    const targetWf = WORKFLOWS.find((w) => w.id === targetWorkflowId);
+    if (!targetWf || !aiResponse.trim()) return;
+    const contentToTransfer = aiResponse;
+    const analysis = analyzeSourceContent(contentToTransfer);
+
+    initWorkflowState(targetWf, { preserveSource: true });
+    setInputMode('source');
+    setSourceContent(contentToTransfer);
+    setIdea(analysis?.firstTitle || parsedDoc.title || '');
+    setAiResponse('');
+    setStep(2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(t.handoffSuccessToast.replace('{target}', targetWf.title[lang]));
   };
 
   const handleCopyOnly = async () => {
@@ -173,9 +267,9 @@ export default function App() {
     try {
       const wfTitle = selectedWorkflow.title[parsedDoc.isArabic ? 'ar' : 'en'];
       if (type === 'docx') {
-        await exportToDocx(parsedDoc, { workflowTitle: wfTitle });
+        await exportToDocx(parsedDoc, { workflowTitle: wfTitle, designConfig });
       } else if (type === 'pptx') {
-        await exportToPptx(parsedSlides, { workflowTitle: wfTitle });
+        await exportToPptx(parsedSlides, { workflowTitle: wfTitle, designConfig });
       } else if (type === 'pdf' && previewRef.current) {
         await exportToPdf(previewRef.current, parsedDoc.title || wfTitle);
       } else if (type === 'png' && previewRef.current) {
@@ -198,6 +292,7 @@ export default function App() {
       title: parsedDoc.title || selectedWorkflow.title[lang],
       response: aiResponse,
       viewMode,
+      designConfig,
       createdAt: new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US')
     };
     const next = [entry, ...history].slice(0, 20);
@@ -211,9 +306,20 @@ export default function App() {
   };
 
   const handleLoadHistoryItem = (item) => {
+    if (historyImportMode) {
+      setSourceContent(item.response);
+      setInputMode('source');
+      if (!idea.trim()) setIdea(item.title || '');
+      setShowHistory(false);
+      setHistoryImportMode(false);
+      showToast(t.fileLoadedToast);
+      return;
+    }
+
     setSelectedWorkflowId(item.workflowId);
     setAiResponse(item.response);
     setViewMode(item.viewMode || 'document');
+    if (item.designConfig) setDesignConfig(item.designConfig);
     setShowHistory(false);
     setStep(4);
   };
@@ -235,17 +341,19 @@ export default function App() {
     if (num === 1) return true;
     if (!selectedWorkflowId) return false;
     if (num === 2) return true;
-    if (num === 3) return Boolean(customPrompt || idea.trim());
+    if (num === 3) return Boolean(customPrompt || idea.trim() || sourceContent.trim());
     if (num === 4) return true;
     return false;
   };
 
   const ForwardArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
   const BackArrow = lang === 'ar' ? ArrowRight : ArrowLeft;
+  const extraFields = SKILL_EXTRA_FIELDS[selectedWorkflow.id] || [];
+  const handoffOptions = HANDOFF_TARGETS[selectedWorkflow.id] || [];
 
   return (
     <div className="app-shell">
-      {/* LUXURY ROYAL NAVY & GOLD HEADER (CLEAN: BANNER + QUICK ACTIONS) */}
+      {/* LUXURY ROYAL NAVY & GOLD HEADER */}
       <header className="luxury-header">
         <div className="header-inner">
           <div className="header-top-row">
@@ -279,7 +387,10 @@ export default function App() {
               <button
                 type="button"
                 className="header-btn"
-                onClick={() => setShowHistory(true)}
+                onClick={() => {
+                  setHistoryImportMode(false);
+                  setShowHistory(true);
+                }}
               >
                 <History size={15} />
                 <span>
@@ -301,7 +412,7 @@ export default function App() {
 
       {/* MAIN STUDIO AREA */}
       <main className="main-container">
-        {/* LIGHTER BLUE GRADIENT SUB-HERO CARD (INFO + FREE BADGE + 4-STEP BAR) */}
+        {/* LIGHTER BLUE GRADIENT SUB-HERO CARD */}
         <section className="hero-subcard" aria-label={t.appTitle}>
           <div className="hero-subcard-top">
             <div className="hero-subcard-info">
@@ -331,7 +442,7 @@ export default function App() {
                   className={`step-pill ${isActive ? 'active' : ''} ${isDone ? 'completed' : ''}`}
                   disabled={!canJumpToStep(s.num)}
                   onClick={() => {
-                    if (s.num === 3 && !customPrompt && idea.trim()) {
+                    if (s.num === 3 && !customPrompt && (idea.trim() || sourceContent.trim())) {
                       handleGeneratePrompt();
                     } else {
                       setStep(s.num);
@@ -347,6 +458,7 @@ export default function App() {
             })}
           </nav>
         </section>
+
         {/* STEP 1: CHOOSE WORKFLOW */}
         {step === 1 && (
           <section>
@@ -397,7 +509,7 @@ export default function App() {
           </section>
         )}
 
-        {/* STEP 2: IDEA & SMART QUESTIONS */}
+        {/* STEP 2: IDEA / READY CONTENT + SMART QUESTIONS + DESIGN STUDIO */}
         {step === 2 && (
           <section className="studio-card">
             <div
@@ -418,6 +530,99 @@ export default function App() {
                 {t.changeWorkflow}
               </button>
             </div>
+
+            {/* INPUT MODE SWITCHER: NEW IDEA vs EXISTING CONTENT / FILE */}
+            <div className="mode-switcher-row">
+              <button
+                type="button"
+                className={`mode-tab-btn ${inputMode === 'new' ? 'active' : ''}`}
+                onClick={() => setInputMode('new')}
+              >
+                <Sparkles size={15} />
+                {t.inputModeNew}
+              </button>
+              <button
+                type="button"
+                className={`mode-tab-btn ${inputMode === 'source' ? 'active' : ''}`}
+                onClick={() => setInputMode('source')}
+              >
+                <FileUp size={15} />
+                {t.inputModeSource}
+              </button>
+            </div>
+
+            {inputMode === 'source' && (
+              <div className="source-import-box">
+                <div className="paste-toolbar">
+                  <label className="form-label" htmlFor="source-input" style={{ margin: 0 }}>
+                    {t.sourceBoxLabel}
+                  </label>
+                  <div className="toolbar-group">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".docx,.txt,.md,.markdown"
+                      style={{ display: 'none' }}
+                      onChange={handleFileUpload}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ padding: '8px 14px', fontSize: '0.84rem' }}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <FileUp size={15} />
+                      {t.uploadFileBtn}
+                    </button>
+                    {history.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ padding: '8px 14px', fontSize: '0.84rem' }}
+                        onClick={() => {
+                          setHistoryImportMode(true);
+                          setShowHistory(true);
+                        }}
+                      >
+                        <History size={15} />
+                        {t.pickFromHistoryBtn}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <textarea
+                  id="source-input"
+                  className="studio-textarea"
+                  style={{ minHeight: 150 }}
+                  value={sourceContent}
+                  onChange={(e) => setSourceContent(e.target.value)}
+                  placeholder={t.sourcePlaceholder}
+                />
+
+                {sourceAnalysis && (
+                  <div className="analysis-strip">
+                    <span className="analysis-tag strong">
+                      <Sparkles size={13} />
+                      {t.analysisBadge}
+                    </span>
+                    <span className="analysis-tag">
+                      {t.wordsCount.replace('{count}', String(sourceAnalysis.words))}
+                    </span>
+                    {sourceAnalysis.headings.length > 0 && (
+                      <span className="analysis-tag">
+                        {t.headingsCount.replace('{count}', String(sourceAnalysis.headings.length))}
+                      </span>
+                    )}
+                    {selectedWorkflow.id === 'presentations' && (
+                      <span className="analysis-tag accent">
+                        {t.suggestedSlidesLabel.replace('{count}', String(sourceAnalysis.suggestedSlides))}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="form-block">
               <label className="form-label" htmlFor="idea-input">
@@ -478,6 +683,46 @@ export default function App() {
               </div>
             </div>
 
+            {/* SKILL-SPECIFIC OPTIONAL PRECISION FIELDS */}
+            {extraFields.length > 0 && (
+              <div className="form-block">
+                <span className="form-label">{t.extraDetailsTitle}</span>
+                <div className="extra-fields-grid">
+                  {extraFields.map((field) => (
+                    <div className="question-box" key={field.id}>
+                      <label className="question-title" htmlFor={`extra-${field.id}`} style={{ display: 'block' }}>
+                        {field.label[lang]}
+                      </label>
+                      <input
+                        id={`extra-${field.id}`}
+                        type="text"
+                        className="studio-input"
+                        value={extraValues[field.id] || ''}
+                        onChange={(e) =>
+                          setExtraValues((prev) => ({
+                            ...prev,
+                            [field.id]: e.target.value
+                          }))
+                        }
+                        placeholder={field.placeholder[lang]}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* DESIGN STUDIO: 16 THEMES & FRAMES + FONTS & SIZES FOR ALL 8 CARDS */}
+            <div className="form-block">
+              <DesignStudioBar
+                workflowId={selectedWorkflow.id}
+                designConfig={designConfig}
+                onChange={setDesignConfig}
+                lang={lang}
+                t={t}
+              />
+            </div>
+
             <div className="form-block">
               <span className="form-label">{t.outputLangLabel}</span>
               <div className="options-wrap">
@@ -528,7 +773,7 @@ export default function App() {
                       '--model-color': model.color,
                       '--model-bg': model.bg
                     }}
-                    onClick={() => setSelectedModelId(model.id)}
+                    onClick={() => handleSelectModel(model.id)}
                   >
                     <div className="model-top">
                       <span className="model-badge">{model.badge}</span>
@@ -552,7 +797,10 @@ export default function App() {
                 id="prompt-box"
                 className="studio-textarea prompt-editor"
                 value={customPrompt}
-                onChange={(e) => setCustomPrompt(e.target.value)}
+                onChange={(e) => {
+                  setCustomPrompt(e.target.value);
+                  setPromptEditedManually(true);
+                }}
               />
             </div>
 
@@ -590,7 +838,7 @@ export default function App() {
           </section>
         )}
 
-        {/* STEP 4: PASTE AI RESPONSE & INSTANT EXPORT */}
+        {/* STEP 4: PASTE AI RESPONSE, LIVE THEME SWITCH & INSTANT EXPORT */}
         {step === 4 && (
           <section className="studio-card">
             <div className="section-heading" style={{ textAlign: 'start', marginBottom: 16 }}>
@@ -637,6 +885,18 @@ export default function App() {
               onChange={(e) => setAiResponse(e.target.value)}
               placeholder={t.pastePlaceholder}
             />
+
+            {/* LIVE DESIGN THEME & TYPOGRAPHY SWITCHER */}
+            <div style={{ marginTop: 18 }}>
+              <DesignStudioBar
+                workflowId={selectedWorkflow.id}
+                designConfig={designConfig}
+                onChange={setDesignConfig}
+                lang={lang}
+                t={t}
+                compact
+              />
+            </div>
 
             {/* VIEW MODE + DIRECT EXPORTS BAR */}
             <div className="studio-controls-bar">
@@ -718,15 +978,42 @@ export default function App() {
 
             {/* LIVE FORMATTED PREVIEW */}
             {aiResponse.trim() ? (
-              <StudioPreview
-                previewRef={previewRef}
-                parsed={parsedDoc}
-                slides={parsedSlides}
-                viewMode={viewMode}
-                workflow={selectedWorkflow}
-                t={t}
-                uiLang={lang}
-              />
+              <>
+                <StudioPreview
+                  previewRef={previewRef}
+                  parsed={parsedDoc}
+                  slides={parsedSlides}
+                  viewMode={viewMode}
+                  workflow={selectedWorkflow}
+                  designConfig={designConfig}
+                  t={t}
+                  uiLang={lang}
+                />
+
+                {/* SMART HANDOFF BAR: TRANSFORM THIS OUTPUT INTO ANOTHER WORKFLOW */}
+                {handoffOptions.length > 0 && (
+                  <div className="handoff-bar">
+                    <div className="handoff-title">
+                      <Repeat2 size={18} />
+                      <span>{t.handoffTitle}</span>
+                    </div>
+                    <div className="handoff-actions">
+                      {handoffOptions.map((opt) => (
+                        <button
+                          key={opt.targetId}
+                          type="button"
+                          className="btn btn-gold"
+                          onClick={() => handleSmartHandoff(opt.targetId)}
+                        >
+                          <Sparkles size={15} />
+                          {opt.label[lang]}
+                          <ForwardArrow size={15} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="preview-stage empty-preview">
                 <FileImage size={42} color="#94a3b8" />
@@ -746,14 +1033,23 @@ export default function App() {
 
       {/* HISTORY MODAL */}
       {showHistory && (
-        <div className="modal-backdrop" onClick={() => setShowHistory(false)}>
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            setShowHistory(false);
+            setHistoryImportMode(false);
+          }}
+        >
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>{t.historyTitle}</h3>
+              <h3>{historyImportMode ? t.pickFromHistoryBtn : t.historyTitle}</h3>
               <button
                 type="button"
                 className="header-btn"
-                onClick={() => setShowHistory(false)}
+                onClick={() => {
+                  setShowHistory(false);
+                  setHistoryImportMode(false);
+                }}
                 aria-label={t.close}
               >
                 <X size={16} />
@@ -780,16 +1076,18 @@ export default function App() {
                         style={{ padding: '7px 12px', fontSize: '0.8rem' }}
                         onClick={() => handleLoadHistoryItem(item)}
                       >
-                        {t.loadSaved}
+                        {historyImportMode ? t.pickFromHistoryBtn : t.loadSaved}
                       </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        style={{ padding: '7px 10px', fontSize: '0.8rem' }}
-                        onClick={() => handleDeleteHistoryItem(item.id)}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      {!historyImportMode && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          style={{ padding: '7px 10px', fontSize: '0.8rem' }}
+                          onClick={() => handleDeleteHistoryItem(item.id)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))

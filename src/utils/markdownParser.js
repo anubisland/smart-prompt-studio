@@ -55,7 +55,11 @@ export function stripMarkdown(text = '') {
 }
 
 export function parseMarkdownDocument(rawText = '') {
-  const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+  // Strip [LAYOUT: ...] tags cleanly when rendering as a document
+  const cleanedRaw = rawText
+    .replace(/\r\n/g, '\n')
+    .replace(/^\s*\[LAYOUT:\s*[A-Z_]+\]\s*$/gm, '');
+  const lines = cleanedRaw.split('\n');
   const blocks = [];
   let title = '';
   let subtitle = '';
@@ -98,7 +102,6 @@ export function parseMarkdownDocument(rawText = '') {
       const text = stripMarkdown(hMatch[2]);
       if (level === 1 && !title) {
         title = text;
-        // Check if next non-empty line is a plain short subtitle
         const nextLine = (lines[i + 1] || '').trim();
         if (
           nextLine &&
@@ -217,51 +220,130 @@ export function parseSlidesFromMarkdown(rawText = '') {
   if (hasExplicitSeparators) {
     rawChunks = clean.split(/\n\s*---\s*\n/).map((c) => c.trim()).filter(Boolean);
   } else {
-    // Split by ## headings
-    const parts = clean.split(/(?=^##\s+)/m).map((c) => c.trim()).filter(Boolean);
+    const parts = clean.split(/(?=^(?:\[LAYOUT:\s*[A-Z_]+\]|##\s+))/m).map((c) => c.trim()).filter(Boolean);
     rawChunks = parts.length ? parts : [clean];
   }
 
   return rawChunks.map((chunk, idx) => {
     const lines = chunk.split('\n').map((l) => l.trim()).filter(Boolean);
+    let layout = idx === 0 ? 'COVER' : 'BULLETS';
     let title = '';
     let subtitle = '';
     const bullets = [];
     const notes = [];
+    const columns = [];
+    const tableLines = [];
+    let currentCol = null;
 
     for (const line of lines) {
+      const layoutMatch = line.match(/^\[LAYOUT:\s*([A-Z_]+)\]$/i);
+      if (layoutMatch) {
+        layout = layoutMatch[1].toUpperCase();
+        continue;
+      }
       if (line.startsWith('# ')) {
         title = stripMarkdown(line.slice(2));
-      } else if (line.startsWith('## ')) {
+        continue;
+      }
+      if (line.startsWith('## ')) {
         title = stripMarkdown(line.slice(3));
-      } else if (line.startsWith('### ')) {
-        bullets.push(stripMarkdown(line.slice(4)));
-      } else if (line.startsWith('>')) {
+        continue;
+      }
+      if (line.startsWith('### ')) {
+        currentCol = { heading: stripMarkdown(line.slice(4)), items: [] };
+        columns.push(currentCol);
+        continue;
+      }
+      if (line.startsWith('|') && line.endsWith('|')) {
+        tableLines.push(line);
+        continue;
+      }
+      if (line.startsWith('>')) {
         const noteText = stripMarkdown(
           line
             .replace(/^>\s*/, '')
             .replace(/^(ملاحظات المتحدث|Speaker Notes)\s*:?\s*/i, '')
         );
         if (noteText) notes.push(noteText);
-      } else if (/^[-*•]\s+/.test(line)) {
-        bullets.push(stripMarkdown(line.replace(/^[-*•]\s+/, '')));
-      } else if (/^\d+[.)]\s+/.test(line)) {
-        bullets.push(stripMarkdown(line.replace(/^\d+[.)]\s+/, '')));
-      } else if (!line.startsWith('|') && !line.startsWith('```')) {
-        if (idx === 0 && !subtitle && bullets.length === 0) {
+        continue;
+      }
+      if (/^[-*•]\s+/.test(line)) {
+        const item = stripMarkdown(line.replace(/^[-*•]\s+/, ''));
+        if (currentCol) {
+          currentCol.items.push(item);
+        } else {
+          bullets.push(item);
+        }
+        continue;
+      }
+      if (/^\d+[.)]\s+/.test(line)) {
+        const item = stripMarkdown(line.replace(/^\d+[.)]\s+/, ''));
+        if (currentCol) {
+          currentCol.items.push(item);
+        } else {
+          bullets.push(item);
+        }
+        continue;
+      }
+      if (!line.startsWith('```')) {
+        if ((idx === 0 || layout === 'COVER' || layout === 'QUOTE') && !subtitle && bullets.length === 0) {
           subtitle = stripMarkdown(line);
+        } else if (currentCol) {
+          currentCol.items.push(stripMarkdown(line));
         } else {
           bullets.push(stripMarkdown(line));
         }
       }
     }
 
+    // Parse table if present
+    let table = null;
+    if (tableLines.length > 0) {
+      const parsedRows = tableLines
+        .map((r) =>
+          r
+            .replace(/^\|/, '')
+            .replace(/\|$/, '')
+            .split('|')
+            .map((c) => stripMarkdown(c.trim()))
+        )
+        .filter((cells) => !cells.every((c) => /^:?-+:?$/.test(c)));
+      if (parsedRows.length > 0) {
+        table = { headers: parsedRows[0], rows: parsedRows.slice(1) };
+        if (layout === 'BULLETS') layout = 'TABLE';
+      }
+    }
+
+    // Parse KPI cards if KPI layout or `value | label` pattern
+    let kpis = [];
+    if (layout === 'KPI' || bullets.filter((b) => b.includes('|')).length >= 2) {
+      kpis = bullets
+        .filter((b) => b.includes('|'))
+        .map((b) => {
+          const [metric, ...rest] = b.split('|');
+          return { metric: metric.trim(), label: rest.join('|').trim() };
+        })
+        .slice(0, 4);
+      if (kpis.length >= 2) layout = 'KPI';
+    }
+
+    // Auto-detect TWO_COL if 2 ### columns exist
+    if (columns.length >= 2 && layout === 'BULLETS') {
+      layout = 'TWO_COL';
+    }
+
+    const isCover = layout === 'COVER' || (idx === 0 && bullets.length <= 1 && !table && kpis.length === 0);
+
     return {
       index: idx + 1,
-      isCover: idx === 0 && bullets.length <= 1,
+      layout: isCover ? 'COVER' : layout,
+      isCover,
       title: title || (isArabic ? `شريحة ${idx + 1}` : `Slide ${idx + 1}`),
       subtitle,
       bullets: bullets.slice(0, 7),
+      kpis,
+      columns: columns.slice(0, 2),
+      table,
       notes: notes.join(' '),
       isArabic
     };

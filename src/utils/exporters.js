@@ -16,8 +16,13 @@ import PptxGenJS from 'pptxgenjs';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { parseInlineTokens, stripMarkdown } from './markdownParser';
+import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
 
-function sanitizeFilename(name, fallback = 'smart-prompt-studio') {
+function hexNoHash(hex, fallback = '0B1B3B') {
+  return (hex || fallback).replace('#', '').toUpperCase();
+}
+
+function sanitizeFilename(name, fallback = 'smart-prompt-bridge') {
   const cleaned = (name || fallback)
     .replace(/[\\/:*?"<>|]/g, '')
     .trim()
@@ -38,7 +43,7 @@ function triggerDownload(blob, filename) {
 
 function makeDocxRuns(text, isArabic, baseOptions = {}) {
   const tokens = parseInlineTokens(text);
-  const font = isArabic ? 'Cairo' : 'Calibri';
+  const font = baseOptions.font || (isArabic ? 'Cairo' : 'Calibri');
   return tokens.map(
     (t) =>
       new TextRun({
@@ -53,14 +58,26 @@ function makeDocxRuns(text, isArabic, baseOptions = {}) {
   );
 }
 
-export async function exportToDocx(parsed, { workflowTitle }) {
+export async function exportToDocx(parsed, { workflowTitle, designConfig }) {
+  const theme = getThemeById(designConfig?.themeId);
+  const c = theme.colors;
+  const headingPreset =
+    SIZE_PRESETS.heading.find((s) => s.id === designConfig?.headingSize) || SIZE_PRESETS.heading[1];
+  const bodyPreset =
+    SIZE_PRESETS.body.find((s) => s.id === designConfig?.bodySize) || SIZE_PRESETS.body[1];
+
   const isArabic = parsed.isArabic;
   const align = isArabic ? AlignmentType.RIGHT : AlignmentType.LEFT;
-  const font = isArabic ? 'Cairo' : 'Calibri';
+  const font = designConfig?.font || (isArabic ? 'Cairo' : 'Calibri');
+
+  const primaryHex = hexNoHash(c.primary, '0B1B3B');
+  const accentHex = hexNoHash(c.accent, 'D4AF37');
+  const quoteFill = theme.isDarkSlide ? 'F1F5F9' : hexNoHash(c.accentSoft, 'FDF7E7');
+  const textHex = theme.isDarkSlide ? '0F172A' : hexNoHash(c.text, '1E293B');
 
   const children = [];
 
-  // Luxury Navy & Gold Header Banner
+  // Themed Header Banner
   children.push(
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
@@ -69,10 +86,10 @@ export async function exportToDocx(parsed, { workflowTitle }) {
         new TableRow({
           children: [
             new TableCell({
-              shading: { fill: '0B1B3B', type: ShadingType.CLEAR, color: 'auto' },
+              shading: { fill: primaryHex, type: ShadingType.CLEAR, color: 'auto' },
               margins: { top: 240, bottom: 240, left: 300, right: 300 },
               borders: {
-                bottom: { style: BorderStyle.SINGLE, size: 18, color: 'D4AF37' },
+                bottom: { style: BorderStyle.SINGLE, size: 18, color: accentHex },
                 top: { style: BorderStyle.NONE },
                 left: { style: BorderStyle.NONE },
                 right: { style: BorderStyle.NONE }
@@ -88,7 +105,7 @@ export async function exportToDocx(parsed, { workflowTitle }) {
                       font,
                       size: 18,
                       bold: true,
-                      color: 'E8C96B',
+                      color: accentHex,
                       rightToLeft: isArabic
                     })
                   ]
@@ -101,7 +118,7 @@ export async function exportToDocx(parsed, { workflowTitle }) {
                     new TextRun({
                       text: parsed.title || workflowTitle,
                       font,
-                      size: 36,
+                      size: headingPreset.docxHalfPt + 8,
                       bold: true,
                       color: 'FFFFFF',
                       rightToLeft: isArabic
@@ -117,7 +134,7 @@ export async function exportToDocx(parsed, { workflowTitle }) {
                           new TextRun({
                             text: parsed.subtitle,
                             font,
-                            size: 22,
+                            size: bodyPreset.docxHalfPt,
                             color: 'DCE7FA',
                             rightToLeft: isArabic
                           })
@@ -146,7 +163,7 @@ export async function exportToDocx(parsed, { workflowTitle }) {
           border:
             block.level <= 2
               ? {
-                  bottom: { style: BorderStyle.SINGLE, size: 6, color: 'E8C96B' }
+                  bottom: { style: BorderStyle.SINGLE, size: 6, color: accentHex }
                 }
               : undefined,
           children: [
@@ -154,8 +171,8 @@ export async function exportToDocx(parsed, { workflowTitle }) {
               text: block.text,
               font,
               bold: true,
-              size: block.level <= 2 ? 28 : 25,
-              color: '0B1B3B',
+              size: block.level <= 2 ? headingPreset.docxHalfPt : headingPreset.docxHalfPt - 3,
+              color: primaryHex,
               rightToLeft: isArabic
             })
           ]
@@ -167,7 +184,11 @@ export async function exportToDocx(parsed, { workflowTitle }) {
           alignment: align,
           bidirectional: isArabic,
           spacing: { after: 140, line: 320 },
-          children: makeDocxRuns(block.text, isArabic)
+          children: makeDocxRuns(block.text, isArabic, {
+            font,
+            size: bodyPreset.docxHalfPt,
+            color: textHex
+          })
         })
       );
     } else if (block.type === 'ul') {
@@ -182,11 +203,15 @@ export async function exportToDocx(parsed, { workflowTitle }) {
               new TextRun({
                 text: '◆  ',
                 font,
-                size: 20,
-                color: 'C99A2E',
+                size: bodyPreset.docxHalfPt - 3,
+                color: accentHex,
                 rightToLeft: isArabic
               }),
-              ...makeDocxRuns(item, isArabic)
+              ...makeDocxRuns(item, isArabic, {
+                font,
+                size: bodyPreset.docxHalfPt,
+                color: textHex
+              })
             ]
           })
         );
@@ -204,11 +229,15 @@ export async function exportToDocx(parsed, { workflowTitle }) {
                 text: `${idx + 1}.  `,
                 font,
                 bold: true,
-                size: 24,
-                color: '0B1B3B',
+                size: bodyPreset.docxHalfPt,
+                color: primaryHex,
                 rightToLeft: isArabic
               }),
-              ...makeDocxRuns(item, isArabic)
+              ...makeDocxRuns(item, isArabic, {
+                font,
+                size: bodyPreset.docxHalfPt,
+                color: textHex
+              })
             ]
           })
         );
@@ -219,12 +248,17 @@ export async function exportToDocx(parsed, { workflowTitle }) {
           alignment: align,
           bidirectional: isArabic,
           spacing: { before: 140, after: 160, line: 300 },
-          shading: { fill: 'FDF7E7', type: ShadingType.CLEAR, color: 'auto' },
+          shading: { fill: quoteFill, type: ShadingType.CLEAR, color: 'auto' },
           border: isArabic
-            ? { right: { style: BorderStyle.SINGLE, size: 18, color: 'D4AF37' } }
-            : { left: { style: BorderStyle.SINGLE, size: 18, color: 'D4AF37' } },
+            ? { right: { style: BorderStyle.SINGLE, size: 18, color: accentHex } }
+            : { left: { style: BorderStyle.SINGLE, size: 18, color: accentHex } },
           indent: { left: 220, right: 220 },
-          children: makeDocxRuns(block.text, isArabic, { color: '0B1B3B', bold: true })
+          children: makeDocxRuns(block.text, isArabic, {
+            font,
+            size: bodyPreset.docxHalfPt,
+            color: primaryHex,
+            bold: true
+          })
         })
       );
     } else if (block.type === 'code') {
@@ -251,7 +285,7 @@ export async function exportToDocx(parsed, { workflowTitle }) {
         children: block.headers.map(
           (h) =>
             new TableCell({
-              shading: { fill: '0B1B3B', type: ShadingType.CLEAR, color: 'auto' },
+              shading: { fill: primaryHex, type: ShadingType.CLEAR, color: 'auto' },
               margins: { top: 120, bottom: 120, left: 160, right: 160 },
               children: [
                 new Paragraph({
@@ -262,7 +296,7 @@ export async function exportToDocx(parsed, { workflowTitle }) {
                       text: stripMarkdown(h),
                       font,
                       bold: true,
-                      size: 22,
+                      size: bodyPreset.docxHalfPt - 2,
                       color: 'FFFFFF',
                       rightToLeft: isArabic
                     })
@@ -289,7 +323,11 @@ export async function exportToDocx(parsed, { workflowTitle }) {
                     new Paragraph({
                       alignment: align,
                       bidirectional: isArabic,
-                      children: makeDocxRuns(r[cIdx] || '', isArabic, { size: 22 })
+                      children: makeDocxRuns(r[cIdx] || '', isArabic, {
+                        font,
+                        size: bodyPreset.docxHalfPt - 2,
+                        color: textHex
+                      })
                     })
                   ]
                 })
@@ -308,7 +346,6 @@ export async function exportToDocx(parsed, { workflowTitle }) {
     }
   }
 
-  // Footer signature
   children.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,
@@ -317,7 +354,7 @@ export async function exportToDocx(parsed, { workflowTitle }) {
       border: { top: { style: BorderStyle.SINGLE, size: 6, color: 'E2E8F0' } },
       children: [
         new TextRun({
-          text: 'Anubisland • جسر البرومبت الذكي | Smart Prompt Studio',
+          text: 'Anubisland • جسر البرومبت الذكي | Smart Prompt Bridge',
           font,
           size: 18,
           color: '64748B',
@@ -344,37 +381,40 @@ export async function exportToDocx(parsed, { workflowTitle }) {
   triggerDownload(blob, `${sanitizeFilename(parsed.title)}.docx`);
 }
 
-export async function exportToPptx(slides, { workflowTitle }) {
+export async function exportToPptx(slides, { workflowTitle, designConfig }) {
+  const theme = getThemeById(designConfig?.themeId);
+  const c = theme.colors;
+  const headingPreset =
+    SIZE_PRESETS.heading.find((s) => s.id === designConfig?.headingSize) || SIZE_PRESETS.heading[1];
+  const bodyPreset =
+    SIZE_PRESETS.body.find((s) => s.id === designConfig?.bodySize) || SIZE_PRESETS.body[1];
+
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';
-  pptx.author = 'Anubisland — Smart Prompt Studio';
+  pptx.author = 'Anubisland — Smart Prompt Bridge';
   pptx.title = slides[0]?.title || workflowTitle;
 
   const isArabic = slides[0]?.isArabic ?? true;
-  const fontFace = isArabic ? 'Cairo' : 'Calibri';
+  const fontFace = designConfig?.font || (isArabic ? 'Cairo' : 'Calibri');
+
+  const primaryHex = hexNoHash(c.primary, '0B1B3B');
+  const accentHex = hexNoHash(c.accent, 'D4AF37');
+  const bgHex = hexNoHash(c.bg, 'FFFFFF');
+  const surfaceHex = hexNoHash(c.surface, 'F8FAFC');
+  const textHex = hexNoHash(c.text, '1E293B');
+  const mutedHex = hexNoHash(c.muted, '64748B');
+  const borderHex = hexNoHash(c.border, 'CBD5E1');
+  const accentSoftHex = hexNoHash(c.accentSoft, 'FDF7E7');
 
   slides.forEach((slideData, idx) => {
     const slide = pptx.addSlide();
+    const layout = slideData.layout || (idx === 0 ? 'COVER' : 'BULLETS');
 
-    if (idx === 0) {
-      // Luxury Royal Navy Cover Slide
-      slide.background = { color: '0B1B3B' };
+    if (layout === 'COVER' || (idx === 0 && slideData.isCover)) {
+      slide.background = { color: primaryHex };
 
-      // Gold top & bottom accent strips
-      slide.addShape(pptx.ShapeType.rect, {
-        x: 0,
-        y: 0,
-        w: 10,
-        h: 0.12,
-        fill: { color: 'D4AF37' }
-      });
-      slide.addShape(pptx.ShapeType.rect, {
-        x: 0.6,
-        y: 4.95,
-        w: 8.8,
-        h: 0.03,
-        fill: { color: 'D4AF37' }
-      });
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.14, fill: { color: accentHex } });
+      slide.addShape(pptx.ShapeType.rect, { x: 0.6, y: 4.92, w: 8.8, h: 0.03, fill: { color: accentHex } });
 
       slide.addText(`ANUBISLAND • ${workflowTitle}`, {
         x: 0.7,
@@ -384,18 +424,18 @@ export async function exportToPptx(slides, { workflowTitle }) {
         fontFace,
         fontSize: 13,
         bold: true,
-        color: 'E8C96B',
+        color: accentHex,
         align: isArabic ? 'right' : 'left',
         rtlMode: isArabic
       });
 
       slide.addText(slideData.title, {
         x: 0.7,
-        y: 1.55,
+        y: 1.5,
         w: 8.6,
-        h: 1.7,
+        h: 1.75,
         fontFace,
-        fontSize: 34,
+        fontSize: headingPreset.pptxPt + 9,
         bold: true,
         color: 'FFFFFF',
         align: isArabic ? 'right' : 'left',
@@ -410,52 +450,72 @@ export async function exportToPptx(slides, { workflowTitle }) {
           w: 8.6,
           h: 1.0,
           fontFace,
-          fontSize: 18,
-          color: 'D6E4FF',
+          fontSize: bodyPreset.pptxPt + 2,
+          color: 'E2E8F0',
           align: isArabic ? 'right' : 'left',
           rtlMode: isArabic
         });
       }
 
-      slide.addText('Smart Prompt Studio | جسر البرومبت الذكي', {
+      slide.addText('Smart Prompt Bridge | جسر البرومبت الذكي', {
         x: 0.7,
-        y: 5.08,
+        y: 5.05,
         w: 8.6,
         h: 0.35,
         fontFace,
         fontSize: 11,
-        color: '94A3B8',
+        color: 'CBD5E1',
         align: isArabic ? 'right' : 'left',
         rtlMode: isArabic
       });
-    } else {
-      // Clean Executive Content Slide
-      slide.background = { color: 'F8FAFC' };
+    } else if (layout === 'CLOSING') {
+      slide.background = { color: primaryHex };
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.12, fill: { color: accentHex } });
 
-      // Navy Header Band
-      slide.addShape(pptx.ShapeType.rect, {
-        x: 0,
-        y: 0,
-        w: 10,
-        h: 1.15,
-        fill: { color: '0B1B3B' }
+      slide.addText(slideData.title, {
+        x: 0.7,
+        y: 0.6,
+        w: 8.6,
+        h: 0.9,
+        fontFace,
+        fontSize: headingPreset.pptxPt + 4,
+        bold: true,
+        color: accentHex,
+        align: isArabic ? 'right' : 'left',
+        rtlMode: isArabic
       });
-      // Gold Accent Line
-      slide.addShape(pptx.ShapeType.rect, {
-        x: 0,
-        y: 1.15,
-        w: 10,
-        h: 0.06,
-        fill: { color: 'D4AF37' }
-      });
+
+      const items = (slideData.bullets.length ? slideData.bullets : [slideData.subtitle || '']).map(
+        (b) => ({
+          text: b,
+          options: {
+            bullet: { code: '25C6', color: accentHex },
+            fontFace,
+            fontSize: bodyPreset.pptxPt + 1,
+            color: 'FFFFFF',
+            breakLine: true,
+            paraSpaceAfter: 12,
+            align: isArabic ? 'right' : 'left',
+            rtlMode: isArabic
+          }
+        })
+      );
+
+      slide.addText(items, { x: 0.7, y: 1.75, w: 8.6, h: 3.0, valign: 'top', rtlMode: isArabic });
+    } else {
+      slide.background = { color: bgHex };
+
+      // Header band
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 1.1, fill: { color: primaryHex } });
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 1.1, w: 10, h: 0.06, fill: { color: accentHex } });
 
       slide.addText(slideData.title, {
         x: 0.65,
-        y: 0.22,
+        y: 0.2,
         w: 8.7,
-        h: 0.75,
+        h: 0.72,
         fontFace,
-        fontSize: 24,
+        fontSize: headingPreset.pptxPt,
         bold: true,
         color: 'FFFFFF',
         align: isArabic ? 'right' : 'left',
@@ -463,50 +523,239 @@ export async function exportToPptx(slides, { workflowTitle }) {
         rtlMode: isArabic
       });
 
-      // Content card background
-      slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.55,
-        y: 1.5,
-        w: 8.9,
-        h: 3.55,
-        fill: { color: 'FFFFFF' },
-        line: { color: 'E2E8F0', pt: 1 }
-      });
+      if (layout === 'KPI' && slideData.kpis?.length > 0) {
+        const count = Math.min(3, slideData.kpis.length);
+        const gap = 0.3;
+        const totalW = 8.8;
+        const cardW = (totalW - gap * (count - 1)) / count;
+        slideData.kpis.slice(0, 3).forEach((kpi, kIdx) => {
+          const x = 0.6 + kIdx * (cardW + gap);
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x,
+            y: 1.65,
+            w: cardW,
+            h: 2.95,
+            fill: { color: surfaceHex },
+            line: { color: borderHex, pt: 1.2 }
+          });
+          slide.addShape(pptx.ShapeType.rect, { x, y: 1.65, w: cardW, h: 0.1, fill: { color: accentHex } });
+          slide.addText(kpi.metric, {
+            x: x + 0.15,
+            y: 2.0,
+            w: cardW - 0.3,
+            h: 1.0,
+            fontFace,
+            fontSize: 30,
+            bold: true,
+            color: theme.isDarkSlide ? accentHex : primaryHex,
+            align: 'center',
+            valign: 'middle',
+            rtlMode: isArabic
+          });
+          slide.addText(kpi.label, {
+            x: x + 0.18,
+            y: 3.1,
+            w: cardW - 0.36,
+            h: 1.25,
+            fontFace,
+            fontSize: bodyPreset.pptxPt - 1,
+            color: mutedHex,
+            align: 'center',
+            valign: 'top',
+            rtlMode: isArabic
+          });
+        });
+      } else if (layout === 'TWO_COL' && slideData.columns?.length >= 2) {
+        slideData.columns.slice(0, 2).forEach((col, cIdx) => {
+          const x = cIdx === 0 ? (isArabic ? 5.15 : 0.55) : (isArabic ? 0.55 : 5.15);
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x,
+            y: 1.5,
+            w: 4.3,
+            h: 3.45,
+            fill: { color: surfaceHex },
+            line: { color: borderHex, pt: 1 }
+          });
+          slide.addText(col.heading, {
+            x: x + 0.25,
+            y: 1.68,
+            w: 3.8,
+            h: 0.5,
+            fontFace,
+            fontSize: bodyPreset.pptxPt + 2,
+            bold: true,
+            color: theme.isDarkSlide ? accentHex : primaryHex,
+            align: isArabic ? 'right' : 'left',
+            rtlMode: isArabic
+          });
+          const colBullets = col.items.map((item) => ({
+            text: item,
+            options: {
+              bullet: { code: '25C6', color: accentHex },
+              fontFace,
+              fontSize: bodyPreset.pptxPt - 1,
+              color: textHex,
+              breakLine: true,
+              paraSpaceAfter: 8,
+              align: isArabic ? 'right' : 'left',
+              rtlMode: isArabic
+            }
+          }));
+          slide.addText(colBullets, {
+            x: x + 0.25,
+            y: 2.28,
+            w: 3.8,
+            h: 2.5,
+            valign: 'top',
+            rtlMode: isArabic
+          });
+        });
+      } else if (layout === 'TIMELINE' && slideData.bullets?.length > 0) {
+        const steps = slideData.bullets.slice(0, 4);
+        const gap = 0.22;
+        const totalW = 8.9;
+        const cardW = (totalW - gap * (steps.length - 1)) / steps.length;
+        steps.forEach((stepText, sIdx) => {
+          const posIdx = isArabic ? steps.length - 1 - sIdx : sIdx;
+          const x = 0.55 + posIdx * (cardW + gap);
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x,
+            y: 1.75,
+            w: cardW,
+            h: 3.05,
+            fill: { color: surfaceHex },
+            line: { color: borderHex, pt: 1 }
+          });
+          slide.addShape(pptx.ShapeType.ellipse, {
+            x: x + cardW / 2 - 0.28,
+            y: 1.48,
+            w: 0.56,
+            h: 0.56,
+            fill: { color: accentHex }
+          });
+          slide.addText(String(sIdx + 1), {
+            x: x + cardW / 2 - 0.28,
+            y: 1.48,
+            w: 0.56,
+            h: 0.56,
+            fontFace,
+            fontSize: 15,
+            bold: true,
+            color: '0B1B3B',
+            align: 'center',
+            valign: 'middle'
+          });
+          slide.addText(stepText, {
+            x: x + 0.16,
+            y: 2.2,
+            w: cardW - 0.32,
+            h: 2.4,
+            fontFace,
+            fontSize: bodyPreset.pptxPt - 2,
+            color: textHex,
+            align: isArabic ? 'right' : 'left',
+            valign: 'top',
+            rtlMode: isArabic
+          });
+        });
+      } else if (layout === 'TABLE' && slideData.table) {
+        const tableRows = [
+          slideData.table.headers.map((h) => ({
+            text: h,
+            options: {
+              bold: true,
+              color: 'FFFFFF',
+              fill: { color: primaryHex },
+              fontFace,
+              fontSize: bodyPreset.pptxPt - 2,
+              align: isArabic ? 'right' : 'left'
+            }
+          })),
+          ...slideData.table.rows.map((r, rIdx) =>
+            slideData.table.headers.map((_, cIdx) => ({
+              text: r[cIdx] || '',
+              options: {
+                color: textHex,
+                fill: { color: rIdx % 2 === 0 ? bgHex : surfaceHex },
+                fontFace,
+                fontSize: bodyPreset.pptxPt - 2,
+                align: isArabic ? 'right' : 'left'
+              }
+            }))
+          )
+        ];
+        slide.addTable(tableRows, {
+          x: 0.55,
+          y: 1.55,
+          w: 8.9,
+          border: { pt: 0.75, color: borderHex }
+        });
+      } else if (layout === 'QUOTE') {
+        slide.addShape(pptx.ShapeType.roundRect, {
+          x: 0.85,
+          y: 1.85,
+          w: 8.3,
+          h: 2.6,
+          fill: { color: accentSoftHex },
+          line: { color: accentHex, pt: 1.8 }
+        });
+        slide.addText(`“ ${slideData.subtitle || slideData.bullets[0] || slideData.title} ”`, {
+          x: 1.2,
+          y: 2.1,
+          w: 7.6,
+          h: 2.1,
+          fontFace,
+          fontSize: headingPreset.pptxPt - 1,
+          bold: true,
+          color: textHex,
+          align: 'center',
+          valign: 'middle',
+          rtlMode: isArabic
+        });
+      } else {
+        slide.addShape(pptx.ShapeType.roundRect, {
+          x: 0.55,
+          y: 1.48,
+          w: 8.9,
+          h: 3.52,
+          fill: { color: surfaceHex },
+          line: { color: borderHex, pt: 1 }
+        });
 
-      const bulletObjects = (slideData.bullets.length ? slideData.bullets : [slideData.subtitle || '']).map(
-        (b) => ({
+        const bulletObjects = (
+          slideData.bullets.length ? slideData.bullets : [slideData.subtitle || '']
+        ).map((b) => ({
           text: b,
           options: {
-            bullet: { code: '25C6', color: 'D4AF37' },
+            bullet: { code: '25C6', color: accentHex },
             fontFace,
-            fontSize: 16,
-            color: '1E293B',
+            fontSize: bodyPreset.pptxPt,
+            color: textHex,
             breakLine: true,
             paraSpaceAfter: 10,
             align: isArabic ? 'right' : 'left',
             rtlMode: isArabic
           }
-        })
-      );
+        }));
 
-      slide.addText(bulletObjects, {
-        x: 0.85,
-        y: 1.72,
-        w: 8.3,
-        h: 3.1,
-        valign: 'top',
-        rtlMode: isArabic
-      });
+        slide.addText(bulletObjects, {
+          x: 0.85,
+          y: 1.7,
+          w: 8.3,
+          h: 3.1,
+          valign: 'top',
+          rtlMode: isArabic
+        });
+      }
 
-      // Footer
-      slide.addText(`${idx + 1} / ${slides.length}  •  Anubisland Smart Prompt Studio`, {
+      slide.addText(`${idx + 1} / ${slides.length}  •  Anubisland Smart Prompt Bridge`, {
         x: 0.6,
-        y: 5.2,
+        y: 5.18,
         w: 8.8,
         h: 0.3,
         fontFace,
         fontSize: 10,
-        color: '64748B',
+        color: mutedHex,
         align: isArabic ? 'left' : 'right'
       });
     }

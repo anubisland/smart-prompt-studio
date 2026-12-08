@@ -220,82 +220,120 @@ Critical thinking is not about being negative; it is the disciplined practice of
       }
     ],
     demoResponse: {
-      ar: `# خارطة التحول الرقمي الذكي 2026
+      ar: `[LAYOUT: COVER]
+# خارطة التحول الرقمي الذكي 2026
 عرض تنفيذي متكامل لرفع الكفاءة التشغيلية وتجربة العملاء
 
 ---
 
-## المشكلة والفرصة الحالية
-- بطء الإجراءات اليدوية يستهلك 38% من وقت فرق العمل أسبوعياً.
-- تشتت البيانات بين 5 أنظمة منفصلة يقلل سرعة اتخاذ القرار.
-- فرصة حقيقية لرفع رضا العملاء بنسبة 45% عبر تجربة رقمية موحّدة.
+[LAYOUT: KPI]
+## أرقام الأثر المتوقع خلال 12 شهراً
+- 38% | تقليص الوقت المهدر في الإجراءات اليدوية
+- 4 ساعات | متوسط إنجاز الطلب بدلاً من 4 أيام
+- 1,200+ | ساعة عمل موفّرة شهرياً على مستوى الفرق
 
-> ملاحظات المتحدث: ابدأ بسؤال الجمهور عن أكثر إجراء يومي يستنزف وقت فريقهم، ثم اربط الإجابة بهذه الأرقام.
-
----
-
-## الرؤية والحل المقترح
-- بناء بوابة رقمية موحدة تعمل على الويب والهاتف بسلاسة تامة.
-- أتمتة 70% من الطلبات المتكررة خلال المرحلة الأولى.
-- لوحات مؤشرات حية (Real-Time Dashboards) لدعم القيادة التنفيذية.
-
-> ملاحظات المتحدث: ركّز على أن الحل لا يستبدل الفريق، بل يحرر طاقته للعمل الإبداعي والاستراتيجي.
+> ملاحظات المتحدث: هذه المؤشرات الثلاثة تمثل العائد المباشر الذي ستقيسه القيادة مع نهاية كل ربع سنة.
 
 ---
 
-## خارطة التنفيذ (3 مراحل)
-- **المرحلة 1 (الأشهر 1-3)**: توحيد البيانات وإطلاق النسخة الأولية للخدمات الأساسية.
-- **المرحلة 2 (الأشهر 4-7)**: أتمتة سير العمل وربط التنبيهات الذكية وتدريب الفرق.
-- **المرحلة 3 (الأشهر 8-12)**: التوسع الكامل وقياس العائد على الاستثمار وتحسين الأداء.
+[LAYOUT: TWO_COL]
+## مقارنة الوضع الحالي مقابل الحل المقترح
+### التحديات الحالية
+- تشتت البيانات بين 5 أنظمة منفصلة
+- بطء الموافقات والاعتمادات الورقية
+- غياب لوحة مؤشرات حية للإدارة
 
-> ملاحظات المتحدث: استعرض المراحل بهدوء وأكّد على وجود مخرجات ملموسة في نهاية كل ربع سنة.
+### بعد التحول الرقمي
+- بوابة موحدة تعمل على الويب والهاتف (PWA)
+- أتمتة 70% من الطلبات المتكررة فوراً
+- تقارير فورية تدعم اتخاذ القرار السريع
+
+> ملاحظات المتحدث: ركّز على الفجوة الواضحة بين الوضع الراهن والمستقبل لتبرير الاستثمار في المرحلة الأولى.
 
 ---
 
-## الأثر المتوقع والخطوة التالية
-- توفير 1,200 ساعة عمل شهرياً على مستوى المؤسسة.
-- تقليص زمن إنجاز الطلبات من 4 أيام إلى أقل من 4 ساعات.
-- **الخطوة التالية**: اعتماد فريق المشروع والانطلاق في ورشة التخطيط الأسبوع القادم.
+[LAYOUT: TIMELINE]
+## خارطة التنفيذ على 3 مراحل متدرجة
+1. **المرحلة 1 (الأشهر 1–3)**: توحيد البيانات وإطلاق النسخة الأولية للخدمات الأساسية.
+2. **المرحلة 2 (الأشهر 4–7)**: أتمتة سير العمل وربط التنبيهات الذكية وتدريب الفرق.
+3. **المرحلة 3 (الأشهر 8–12)**: التوسع الكامل وقياس العائد على الاستثمار وتحسين الأداء.
 
-> ملاحظات المتحدث: اختتم بدعوة واضحة لاتخاذ القرار وتحديد موعد الاجتماع الافتتاحي.`,
-      en: `# Smart Digital Transformation Roadmap 2026
+> ملاحظات المتحدث: كل مرحلة تنتهي بمخرج ملموس وقابل للقياس قبل الانتقال للمرحلة التالية.
+
+---
+
+[LAYOUT: QUOTE]
+## القاعدة الذهبية للتحول الناجح
+التحول الرقمي لا يستبدل الإنسان — بل يحرر وقت الفريق للابتكار واتخاذ القرار الاستراتيجي.
+
+> ملاحظات المتحدث: توقف ثانيتين بعد هذه العبارة لتترك أثراً إيجابياً لدى الحضور.
+
+---
+
+[LAYOUT: CLOSING]
+## الخطوة التالية المطلوبة اليوم
+- اعتماد اللجنة التوجيهية للمشروع وتسمية قائد التحول.
+- إطلاق ورشة تحديد الأولويات للأسبوع القادم.
+- جدولة مراجعة نتائج المرحلة الأولى بعد 90 يوماً.
+
+> ملاحظات المتحدث: اختتم بدعوة واضحة لاتخاذ القرار وتأكيد موعد اجتماع الانطلاق.`,
+      en: `[LAYOUT: COVER]
+# Smart Digital Transformation Roadmap 2026
 Executive Strategy for Operational Excellence & Customer Experience
 
 ---
 
-## The Current Challenge & Opportunity
-- Manual workflows consume 38% of team capacity every week.
-- Fragmented data across 5 legacy tools slows executive decision-making.
-- A unified digital portal can lift customer satisfaction by 45% within 12 months.
+[LAYOUT: KPI]
+## Projected Year-1 Operational Impact
+- 38% | Reduction in repetitive manual overhead
+- <4 hrs | Average turnaround down from 4 days
+- 1,200+ | Team hours reclaimed every month
 
-> Speaker Notes: Open by asking leadership which repetitive process slows their team down most, then tie directly to these metrics.
-
----
-
-## Proposed Vision & Solution
-- Launch a unified, mobile-first PWA workspace for staff and clients.
-- Automate 70% of repetitive requests during Phase 1.
-- Provide live executive dashboards with real-time KPI tracking.
-
-> Speaker Notes: Emphasize that automation empowers people to focus on high-value strategy rather than manual data entry.
+> Speaker Notes: Anchor the room with these three measurable ROI metrics tracked every quarter.
 
 ---
 
+[LAYOUT: TWO_COL]
+## Current Bottlenecks vs. Unified Future
+### Today's Challenges
+- Fragmented data across 5 legacy systems
+- Slow manual approvals and handoffs
+- Limited real-time visibility for leadership
+
+### After Transformation
+- Unified mobile-first PWA workspace
+- 70% of routine requests automated
+- Live executive KPI dashboards
+
+> Speaker Notes: Contrast the current friction directly against the unified experience to make the value unmistakable.
+
+---
+
+[LAYOUT: TIMELINE]
 ## 3-Phase Execution Roadmap
-- **Phase 1 (Months 1-3)**: Data consolidation and MVP launch of core services.
-- **Phase 2 (Months 4-7)**: Workflow automation, smart alerts, and team enablement.
-- **Phase 3 (Months 8-12)**: Full scale-up, ROI audit, and continuous optimization.
+1. **Phase 1 (Months 1–3)**: Data consolidation and MVP launch of core services.
+2. **Phase 2 (Months 4–7)**: Workflow automation, smart alerts, and team enablement.
+3. **Phase 3 (Months 8–12)**: Full scale-up, ROI audit, and continuous optimization.
 
-> Speaker Notes: Highlight that every quarter delivers tangible, measurable business value.
+> Speaker Notes: Emphasize that every quarter delivers tangible, auditable business outcomes.
 
 ---
 
-## Expected Impact & Next Steps
-- Save 1,200+ operational hours per month across departments.
-- Cut average request turnaround from 4 days to under 4 hours.
-- **Next Step**: Approve the steering committee and kick off Sprint 1 next Monday.
+[LAYOUT: QUOTE]
+## Guiding Principle
+True digital transformation never replaces people—it frees them to focus on strategy and innovation.
 
-> Speaker Notes: Close with a clear call to action and confirm the kickoff date.`
+> Speaker Notes: Pause briefly here to reinforce team buy-in before closing.
+
+---
+
+[LAYOUT: CLOSING]
+## Immediate Next Steps
+- Approve the steering committee and project sponsor.
+- Kick off Sprint 1 prioritization workshop next Monday.
+- Schedule the 90-day Phase 1 milestone review.
+
+> Speaker Notes: Close with a clear decision request and confirm the kickoff date.`
     }
   },
   {
