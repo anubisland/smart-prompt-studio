@@ -931,5 +931,130 @@ Tiny, seemingly insignificant daily improvements (just 1% better each day) compo
 2. Anchor it to an existing routine ("Right after my morning coffee, at my desk").
 3. Review your streak after 7 days and adjust your environment to remove remaining friction.`
     }
+  },
+  {
+    id: 'business',
+    icon: './assets/icons/workflow-business.svg',
+    defaultView: 'document',
+    pastel: {
+      bg: '#EBF9FB',
+      border: '#BCEAF0',
+      accent: '#0E7C86',
+      badgeBg: '#D4F2F6'
+    },
+    exports: ['Word', 'PPTX', 'PDF'],
+    title: {
+      ar: 'خطط الأعمال ودراسة الجدوى',
+      en: 'Business Plans & Feasibility'
+    },
+    subtitle: {
+      ar: 'دراسات جدوى، تحليل SWOT، نماذج عمل تجارية وخطط نمو وتسويق تنفيذية',
+      en: 'Feasibility studies, SWOT analysis, business models & growth plans'
+    },
+    ideaPlaceholder: {
+      ar: 'مثال: دراسة جدوى وخطة عمل لإطلاق منصة تجارة إلكترونية للمنتجات اليدوية والتراثية...',
+      en: 'e.g. Feasibility study and business plan for launching a curated artisan e-commerce platform...'
+    },
+    examples: {
+      ar: [
+        'دراسة جدوى لمشروع مقهى مختص ومساحة عمل مشتركة في مدينة حيوية',
+        'خطة عمل 90 يوماً لإطلاق وكالة تسويق رقمي صغيرة بميزانية محدودة',
+        'تحليل SWOT ونموذج عمل (Business Model Canvas) لمنصة تعليم إلكتروني'
+      ],
+      en: [
+        'Feasibility study for a specialty coffee & co-working hub',
+        '90-day lean launch plan for a boutique digital marketing agency',
+        'SWOT analysis & Business Model Canvas for an online academy'
+      ]
+    },
+    questions: [
+      {
+        id: 'bizDocType',
+        label: { ar: 'نوع الخطة المطلوبة', en: 'Plan Type' },
+        options: [
+          { ar: 'دراسة جدوى شاملة', en: 'Feasibility Study' },
+          { ar: 'خطة عمل للمستثمرين', en: 'Investor Business Plan' },
+          { ar: 'نموذج عمل + SWOT', en: 'Business Canvas + SWOT' },
+          { ar: 'خطة تسويق ونمو', en: 'Marketing & Growth Plan' }
+        ]
+      },
+      {
+        id: 'budgetScale',
+        label: { ar: 'حجم المشروع والميزانية', en: 'Project Scale' },
+        options: [
+          { ar: 'مشروع فردي / ناشئ صغير', en: 'Solo / Lean Startup' },
+          { ar: 'شركة صغيرة أو متوسطة', en: 'Small / Medium Business' },
+          { ar: 'مبادرة مؤسسية كبرى', en: 'Enterprise Initiative' }
+        ]
+      },
+      {
+        id: 'market',
+        label: { ar: 'السوق المستهدف', en: 'Target Market' },
+        options: [
+          { ar: 'محلي في مدينة أو دولة', en: 'Local / National' },
+          { ar: 'إقليمي (العالم العربي)', en: 'Regional (MENA)' },
+          { ar: 'عالمي أونلاين', en: 'Global Online' }
+        ]
+      },
+      {
+        id: 'horizon',
+        label: { ar: 'الأفق الزمني للخطة', en: 'Planning Horizon' },
+        options: [
+          { ar: 'خطة إطلاق 90 يوماً', en: '90-Day Launch Plan' },
+          { ar: 'خطة سنة كاملة', en: '12-Month Roadmap' },
+          { ar: 'توقعات 3 سنوات', en: '3-Year Projection' }
+        ]
+      }
+    ],
+    demoResponse: {
+      ar: `# دراسة جدوى وخطة عمل: مقهى مختص ومساحة عمل مشتركة
+
+## الملخص التنفيذي
+يهدف المشروع إلى تقديم مساحة عمل هادئة وحديثة تجمع بين القهوة المختصة عالية الجودة، الإنترنت فائق السرعة، وغرف الاجتماعات المرنة لرواد الأعمال والمستقلين والطلاب.
+
+> الميزة التنافسية: اشتراكات يومية وشهرية مرنة تشمل مشروبات مختصة مع نظام حجز فوري لغرف الاجتماعات بدون تعقيد.
+
+## تحليل SWOT المختصر
+| المحور | أبرز النقاط |
+| --- | --- |
+| نقاط القوة | تصميم هادئ مريح، إنترنت فائق، موقع قريب من الجامعات والأعمال |
+| نقاط الضعف | تكلفة تأسيس أولية متوسطة وارتفاع الإيجار في المواقع الحيوية |
+| الفرص | نمو ثقافة العمل عن بُعد والعمل الحر واستضافة ورش العمل المسائية |
+| التهديدات | منافسة المقاهي التقليدية وتقلب أسعار البن والمواد التشغيلية |
+
+## المؤشرات المالية التقديرية (السنة الأولى)
+- **متوسط الإنفاق اليومي للعميل**: 45 – 65 ريالاً / ما يعادل 12 – 17 دولاراً.
+- **نقطة التعادل المتوقعة**: الشهر السادس إلى الثامن من التشغيل.
+- **مصادر الدخل المتنوعة**: 55% مشروبات ومخبوزات، 30% اشتراكات مساحة العمل، 15% تأجير قاعات وورش عمل.
+
+## خارطة التنفيذ خلال 90 يوماً
+1. **الأيام 1–30**: اختيار الموقع، استكمال التراخيص، واعتماد التصميم الداخلي والهوية البصرية.
+2. **الأيام 31–60**: التجهيز، التعاقد مع محمصة بن مختص، وتدريب فريق الباريستا والضيافة.
+3. **الأيام 61–90**: إطلاق تجريبي (Soft Launch) لمدة أسبوعين، تفعيل عروض الاشتراكات، والافتتاح الرسمي.`,
+      en: `# Feasibility Study & Business Plan: Specialty Coffee & Co-Working Hub
+
+## Executive Summary
+A modern hybrid space combining specialty coffee, ultra-fast fiber Wi-Fi, quiet focus zones, and on-demand meeting pods tailored for freelancers, founders, and university students.
+
+> Competitive Edge: Flexible daily and monthly memberships bundling specialty drinks with instant meeting-room booking.
+
+## Concise SWOT Analysis
+| Dimension | Key Highlights |
+| --- | --- |
+| Strengths | Calm ergonomic design, reliable high-speed Wi-Fi, prime urban location |
+| Weaknesses | Moderate upfront fit-out capex and prime commercial lease costs |
+| Opportunities | Rapid rise of remote work, freelance creators, and evening workshops |
+| Threats | Traditional cafés and fluctuating specialty coffee bean costs |
+
+## Year-1 Financial Snapshot
+- **Average Customer Spend**: \$12 – \$17 per visit.
+- **Projected Break-Even**: Months 6 to 8 of operations.
+- **Revenue Mix**: 55% specialty beverages & bakery, 30% workspace memberships, 15% event & meeting pod bookings.
+
+## 90-Day Launch Roadmap
+1. **Days 1–30**: Finalize site lease, permits, interior layout, and brand identity.
+2. **Days 31–60**: Complete fit-out, partner with a local specialty roaster, and train baristas.
+3. **Days 61–90**: Run a 2-week soft launch with founding-member perks, refine operations, and host grand opening.`
+    }
   }
 ];

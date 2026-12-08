@@ -15,7 +15,7 @@ export const TRANSLATIONS = {
       { num: 4, short: 'التحويل', title: 'لصق الرد والتصدير الفوري' }
     ],
     step1Heading: 'اختر مسار العمل المناسب لهدفك',
-    step1Sub: '7 مسارات احترافية مصممة بعناية لتوليد برومبتات متقنة ومخرجات جاهزة للتصدير الفوري',
+    step1Sub: '8 مسارات احترافية مصممة بعناية لتوليد برومبتات متقنة ومخرجات جاهزة للتصدير الفوري',
     startWorkflow: 'ابدأ هذا المسار',
     back: 'رجوع',
     next: 'التالي',
@@ -92,7 +92,7 @@ export const TRANSLATIONS = {
       { num: 4, short: 'Export', title: 'Paste & Instant Export' }
     ],
     step1Heading: 'Choose Your Workflow Path',
-    step1Sub: '7 specialized studio workflows engineered to craft expert prompts and export-ready deliverables',
+    step1Sub: '8 specialized studio workflows engineered to craft expert prompts and export-ready deliverables',
     startWorkflow: 'Start Workflow',
     back: 'Back',
     next: 'Next',

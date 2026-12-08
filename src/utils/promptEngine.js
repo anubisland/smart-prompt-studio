@@ -60,7 +60,12 @@ export function buildSmartPrompt({ workflow, idea, answers, outputLang, uiLang }
 - ابدأ بعنوان رئيسي (# عنوان البحث أو الملخص).
 - أضف «## الفكرة المحورية» واقتباساً بارزاً (> الفكرة الذهبية: ...).
 - أضف جدولاً مقارناً أو تلخيصياً (| العمود 1 | العمود 2 | العمود 3 |).
-- أضف «## أهم الدروس والنتائج المستخلصة» و«## خطة تطبيق أو توصيات عملية».`
+- أضف «## أهم الدروس والنتائج المستخلصة» و«## خطة تطبيق أو توصيات عملية».`,
+    business: `التنسيق المطلوب بدقة (خطة عمل ودراسة جدوى احترافية):
+- ابدأ بعنوان رئيسي (# خطة عمل ودراسة جدوى: ...).
+- أضف «## الملخص التنفيذي» واقتباساً للقيمة التنافسية (> الميزة التنافسية: ...).
+- أضف جدولاً لـ «## تحليل SWOT» أو «## التقديرات المالية والمؤشرات الأساسية».
+- أضف «## خطة التسويق والنمو» و«## خارطة التنفيذ خلال 90 يوماً» بخطوات مرقّمة.`
   };
 
   const formatRulesEn = {
@@ -99,7 +104,12 @@ export function buildSmartPrompt({ workflow, idea, answers, outputLang, uiLang }
 - Start with (# Research / Book Summary Title).
 - Include "## Core Thesis" and a highlighted takeaway (> Key Insight: ...).
 - Include a structured Markdown comparison or framework table.
-- Include "## Key Takeaways" and a numbered "## Action Playbook / Recommendations".`
+- Include "## Key Takeaways" and a numbered "## Action Playbook / Recommendations".`,
+    business: `Required Output Structure (Executive Business Plan & Feasibility Study):
+- Start with (# Business Plan & Feasibility Study: ...).
+- Include "## Executive Summary" and a highlighted value proposition (> Competitive Edge: ...).
+- Include a structured Markdown table for "## SWOT Analysis" or "## Financial Projections & KPIs".
+- Include "## Go-To-Market Strategy" and a numbered "## 90-Day Execution Roadmap".`
   };
 
   if (isAr) {

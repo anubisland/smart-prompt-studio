@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-prompt-studio-v6';
+const CACHE_NAME = 'smart-prompt-studio-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,8 @@ const CORE_ASSETS = [
   './assets/icons/workflow-apps.png',
   './assets/icons/workflow-documents.png',
   './assets/icons/workflow-content.png',
-  './assets/icons/workflow-research.png'
+  './assets/icons/workflow-research.png',
+  './assets/icons/workflow-business.svg'
 ];
 
 self.addEventListener('install', (event) => {
