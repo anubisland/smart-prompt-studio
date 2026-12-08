@@ -78,8 +78,8 @@ export const TRANSLATIONS = {
   },
   en: {
     brand: 'Anubisland',
-    appTitle: 'Smart Prompt Studio',
-    appSubtitle: 'جسر البرومبت الذكي',
+    appTitle: 'Smart Prompt Bridge',
+    appSubtitle: 'Smart Prompt Studio',
     headerTagline: 'Turn your ideas into polished Word, PowerPoint, PDF & visual outputs for free — zero API cost',
     freeBadge: '100% Free • No API Cost',
     installApp: 'Install App',

@@ -265,6 +265,8 @@ export default function App() {
                   </span>
                   <span className="free-pill">{t.freeBadge}</span>
                 </div>
+                <h1 className="brand-title">{t.appTitle}</h1>
+                <p className="brand-subtitle">{t.appSubtitle}</p>
                 <p className="header-tagline-inline">{t.headerTagline}</p>
               </div>
             </div>
