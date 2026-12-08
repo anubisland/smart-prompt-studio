@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Palette, Type, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { Palette, Type, Check } from 'lucide-react';
 import {
   THEMES,
   FONT_OPTIONS,
@@ -15,10 +15,20 @@ export default function DesignStudioBar({
   t,
   compact = false
 }) {
-  const [showAllThemes, setShowAllThemes] = useState(false);
+  const [filterTab, setFilterTab] = useState('recommended');
 
   const recommended = getRecommendedThemes(workflowId);
-  const visibleThemes = showAllThemes ? THEMES : recommended;
+  const islamicThemes = THEMES.filter((th) => th.category === 'islamic');
+  const pharaonicThemes = THEMES.filter((th) => th.category === 'pharaonic');
+
+  const visibleThemes =
+    filterTab === 'islamic'
+      ? islamicThemes
+      : filterTab === 'pharaonic'
+        ? pharaonicThemes
+        : filterTab === 'all'
+          ? THEMES
+          : recommended;
 
   return (
     <div className={`design-studio-panel ${compact ? 'compact' : ''}`}>
@@ -27,23 +37,37 @@ export default function DesignStudioBar({
           <Palette size={17} />
           <span>{t.designStudioTitle}</span>
         </div>
-        <button
-          type="button"
-          className="btn-link-toggle"
-          onClick={() => setShowAllThemes((v) => !v)}
-        >
-          {showAllThemes ? (
-            <>
-              {t.showRecommendedThemes}
-              <ChevronUp size={15} />
-            </>
-          ) : (
-            <>
-              {t.showAllThemes.replace('{count}', String(THEMES.length))}
-              <ChevronDown size={15} />
-            </>
-          )}
-        </button>
+
+        <div className="theme-filter-pills">
+          <button
+            type="button"
+            className={`theme-filter-btn ${filterTab === 'recommended' ? 'active' : ''}`}
+            onClick={() => setFilterTab('recommended')}
+          >
+            {t.filterRecommended}
+          </button>
+          <button
+            type="button"
+            className={`theme-filter-btn ${filterTab === 'islamic' ? 'active' : ''}`}
+            onClick={() => setFilterTab('islamic')}
+          >
+            {t.filterIslamic.replace('{count}', String(islamicThemes.length))}
+          </button>
+          <button
+            type="button"
+            className={`theme-filter-btn ${filterTab === 'pharaonic' ? 'active' : ''}`}
+            onClick={() => setFilterTab('pharaonic')}
+          >
+            {t.filterPharaonic.replace('{count}', String(pharaonicThemes.length))}
+          </button>
+          <button
+            type="button"
+            className={`theme-filter-btn ${filterTab === 'all' ? 'active' : ''}`}
+            onClick={() => setFilterTab('all')}
+          >
+            {t.filterAll.replace('{count}', String(THEMES.length))}
+          </button>
+        </div>
       </div>
 
       <div className="themes-grid">

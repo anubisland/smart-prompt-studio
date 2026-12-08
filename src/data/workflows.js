@@ -1096,3 +1096,16 @@ A modern hybrid space combining specialty coffee, ultra-fast fiber Wi-Fi, quiet 
     }
   }
 ];
+
+const PIPELINE_ORDER = [
+  'research',
+  'lectures',
+  'presentations',
+  'content',
+  'business',
+  'documents',
+  'apps',
+  'design'
+];
+
+WORKFLOWS.sort((a, b) => PIPELINE_ORDER.indexOf(a.id) - PIPELINE_ORDER.indexOf(b.id));

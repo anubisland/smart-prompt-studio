@@ -28,6 +28,63 @@ function InlineRichText({ text, accentColor }) {
   });
 }
 
+function HeritageOrnament({ frameStyle, accent, primary }) {
+  const isIslamic = frameStyle === 'islamic-star' || frameStyle === 'islamic-arabesque';
+  const isPharaonic = frameStyle === 'pharaonic-papyrus' || frameStyle === 'pharaonic-temple';
+  if (!isIslamic && !isPharaonic) return null;
+
+  if (isIslamic) {
+    return (
+      <div className="heritage-ornament-bar" aria-hidden="true">
+        <svg viewBox="0 0 800 26" preserveAspectRatio="none" className="heritage-svg-strip">
+          <defs>
+            <pattern id="islamicStarPat" width="40" height="26" patternUnits="userSpaceOnUse">
+              <rect width="40" height="26" fill={primary} fillOpacity="0.06" />
+              <g transform="translate(20,13)" fill="none" stroke={accent} strokeWidth="1.2">
+                <rect x="-6.5" y="-6.5" width="13" height="13" />
+                <rect x="-6.5" y="-6.5" width="13" height="13" transform="rotate(45)" />
+                <circle cx="0" cy="0" r="2.2" fill={accent} />
+              </g>
+              <line x1="0" y1="13" x2="9" y2="13" stroke={accent} strokeWidth="0.9" opacity="0.6" />
+              <line x1="31" y1="13" x2="40" y2="13" stroke={accent} strokeWidth="0.9" opacity="0.6" />
+            </pattern>
+          </defs>
+          <rect width="800" height="26" fill="url(#islamicStarPat)" />
+          <line x1="0" y1="1" x2="800" y2="1" stroke={accent} strokeWidth="1.5" />
+          <line x1="0" y1="25" x2="800" y2="25" stroke={accent} strokeWidth="1.5" />
+        </svg>
+      </div>
+    );
+  }
+
+  return (
+    <div className="heritage-ornament-bar" aria-hidden="true">
+      <svg viewBox="0 0 800 26" preserveAspectRatio="none" className="heritage-svg-strip">
+        <defs>
+          <pattern id="pharaonicLotusPat" width="48" height="26" patternUnits="userSpaceOnUse">
+            <rect width="48" height="26" fill={primary} fillOpacity="0.08" />
+            <path
+              d="M24 4 C20 11 16 14 14 21 L24 17 L34 21 C32 14 28 11 24 4 Z"
+              fill={accent}
+              fillOpacity="0.88"
+            />
+            <path
+              d="M24 7 C22 12 20 15 19 19 L24 16.5 L29 19 C28 15 26 12 24 7 Z"
+              fill={primary}
+              fillOpacity="0.55"
+            />
+            <rect x="2" y="10" width="6" height="6" transform="rotate(45 5 13)" fill="none" stroke={accent} strokeWidth="1.2" />
+            <rect x="40" y="10" width="6" height="6" transform="rotate(45 43 13)" fill="none" stroke={accent} strokeWidth="1.2" />
+          </pattern>
+        </defs>
+        <rect width="800" height="26" fill="url(#pharaonicLotusPat)" />
+        <line x1="0" y1="1.5" x2="800" y2="1.5" stroke={accent} strokeWidth="2" />
+        <line x1="0" y1="24.5" x2="800" y2="24.5" stroke={accent} strokeWidth="2" />
+      </svg>
+    </div>
+  );
+}
+
 export default function StudioPreview({
   previewRef,
   parsed,
@@ -149,6 +206,7 @@ export default function StudioPreview({
                     {safeSlideIdx + 1} / {slides.length}
                   </span>
                 </div>
+                <HeritageOrnament frameStyle={theme.frameStyle} accent={c.accent} primary={c.primary} />
 
                 {/* KPI LAYOUT */}
                 {layout === 'KPI' && activeSlide.kpis?.length > 0 ? (
@@ -367,6 +425,7 @@ export default function StudioPreview({
         </h1>
         {parsed.subtitle && <p style={{ fontSize: `${bodyPreset.cssPx}px` }}>{parsed.subtitle}</p>}
       </div>
+      <HeritageOrnament frameStyle={theme.frameStyle} accent={c.accent} primary={c.primary} />
 
       <div className="doc-body" style={{ fontSize: `${bodyPreset.cssPx}px`, color: c.text }}>
         {parsed.colors.length > 0 && (

@@ -285,6 +285,7 @@ function compileLecturesPrompt({
   workflow,
   idea,
   sourceContent,
+  lectureMode,
   answers,
   extraValues,
   theme,
@@ -312,14 +313,23 @@ function compileLecturesPrompt({
           ? 'الإنجليزية الأكاديمية الواضحة'
           : 'ثنائي اللغة (العربية + الإنجليزية)';
 
+    const modeInstruction =
+      lectureMode === 'upgrade'
+        ? 'وضع العمل: **تحديث وتطوير محاضرة قديمة** — حافظ على روح المحاضرة المرفقة ومحاورها الجوهرية، وحدّث معلوماتها، وأثرِها بأمثلة معاصرة وأنشطة تفاعلية وأسئلة تقويم، وعالج أي فجوات أو تكرار.'
+        : lectureMode === 'books'
+          ? 'وضع العمل: **بناء محاضرة من مصادر وكتب محددة** — ابنِ المحاضرة استناداً مباشراً إلى المصادر/الملخصات المرفقة والمراجع المذكورة، مع العزو والتوثيق الواضح للأفكار والنقول.'
+          : 'وضع العمل: **إعداد محاضرة جديدة من الصفر** بمنهجية أكاديمية وتدريبية متكاملة.';
+
     const sourceBlock = trimmedSource
-      ? `\nمادة مرجعية / ملخص جاهز لتبني عليه المحاضرة:
+      ? `\nالمادة المرفقة (${lectureMode === 'upgrade' ? 'المحاضرة القديمة المطلوب تطويرها' : 'المصادر / ملخصات الكتب المعتمدة'}):
 <<<SOURCE_CONTENT
 ${trimmedSource}
 SOURCE_CONTENT>>>\n`
       : '';
 
     return `أنت خبير تصميم تعليمي ومحاضر أكاديمي محترف (Senior Instructional Designer).
+
+${modeInstruction}
 
 موضوع المحاضرة أو الدرس:
 ${idea.trim() || analysis?.firstTitle || 'إعداد محاضرة متكاملة من المادة المرفقة'}

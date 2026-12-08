@@ -302,6 +302,141 @@ export const THEMES = [
       muted: '#486254',
       border: '#B7DFC5'
     }
+  },
+  /* ==================== ISLAMIC HERITAGE FRAMES (4) ==================== */
+  {
+    id: 'islamic-umayyad',
+    frameStyle: 'islamic-star',
+    category: 'islamic',
+    isDarkSlide: false,
+    name: { ar: 'أموي دمشقي (نجمة ثمانية)', en: 'Umayyad Damascus Star' },
+    desc: { ar: 'زمردي ملكي وذهبي بزخرفة النجمة الثمانية', en: 'Royal emerald & gold with 8-point star corners' },
+    colors: {
+      primary: '#0B4635',
+      secondary: '#12614A',
+      accent: '#D4A838',
+      accentSoft: '#F3FAF6',
+      bg: '#FFFDF8',
+      surface: '#F6FBF8',
+      text: '#0F2920',
+      muted: '#3F6356',
+      border: '#C9A23F'
+    }
+  },
+  {
+    id: 'islamic-abbasid',
+    frameStyle: 'islamic-arabesque',
+    category: 'islamic',
+    isDarkSlide: false,
+    name: { ar: 'عباسي بغدادي (أرابيسك)', en: 'Abbasid Baghdad Arabesque' },
+    desc: { ar: 'لازوردي ومخطوط عاجي بإطار أرابيسك مذهّب', en: 'Lapis indigo & parchment with arabesque border' },
+    colors: {
+      primary: '#162C5B',
+      secondary: '#244485',
+      accent: '#C9972C',
+      accentSoft: '#FAF4E6',
+      bg: '#FFFDF6',
+      surface: '#FBF6EA',
+      text: '#1B2233',
+      muted: '#535F7A',
+      border: '#D4A843'
+    }
+  },
+  {
+    id: 'islamic-ottoman',
+    frameStyle: 'islamic-star',
+    category: 'islamic',
+    isDarkSlide: false,
+    name: { ar: 'عثماني إزنيق (فيروزي وذهبي)', en: 'Ottoman Iznik Turquoise' },
+    desc: { ar: 'فيروزي عثماني وكحلي عميق بتذهيب نجمي', en: 'Iznik turquoise, deep navy & gilded star motif' },
+    colors: {
+      primary: '#0E4D64',
+      secondary: '#166B8A',
+      accent: '#D9A73A',
+      accentSoft: '#EEF8FA',
+      bg: '#FFFFFF',
+      surface: '#F3FAFC',
+      text: '#102A36',
+      muted: '#456775',
+      border: '#C89E3C'
+    }
+  },
+  {
+    id: 'islamic-andalusian',
+    frameStyle: 'islamic-arabesque',
+    category: 'islamic',
+    isDarkSlide: false,
+    name: { ar: 'أندلسي الحمراء (زخرفة هندسية)', en: 'Andalusian Alhambra' },
+    desc: { ar: 'قرمزي أندلسي هادئ وعاجي بزخارف هندسية', en: 'Alhambra terracotta & ivory geometric frame' },
+    colors: {
+      primary: '#6E2622',
+      secondary: '#8F3630',
+      accent: '#CE9B3C',
+      accentSoft: '#FCF4EC',
+      bg: '#FFFDF8',
+      surface: '#FAF3EA',
+      text: '#261412',
+      muted: '#6E4F4B',
+      border: '#D9AF62'
+    }
+  },
+  /* ==================== PHARAONIC / ANCIENT EGYPTIAN FRAMES (3) ==================== */
+  {
+    id: 'pharaonic-papyrus-gold',
+    frameStyle: 'pharaonic-papyrus',
+    category: 'pharaonic',
+    isDarkSlide: false,
+    name: { ar: 'بردي فرعوني وذهبي', en: 'Royal Papyrus & Gold' },
+    desc: { ar: 'ورق بردي دافئ ولازوردي ملكي بزخرفة اللوتس', en: 'Warm papyrus, lapis blue & golden lotus frieze' },
+    colors: {
+      primary: '#122B5C',
+      secondary: '#1E4080',
+      accent: '#D4A124',
+      accentSoft: '#F8EED3',
+      bg: '#FCF6E6',
+      surface: '#F7EED7',
+      text: '#1E1A11',
+      muted: '#5E533B',
+      border: '#C99624'
+    }
+  },
+  {
+    id: 'pharaonic-lapis-temple',
+    frameStyle: 'pharaonic-temple',
+    category: 'pharaonic',
+    isDarkSlide: true,
+    name: { ar: 'معبد الكرنك اللازوردي', en: 'Karnak Lapis & Gold' },
+    desc: { ar: 'لازوردي فرعوني داكن وذهب ملكي مهيب', en: 'Deep Egyptian lapis lazuli & temple gold' },
+    colors: {
+      primary: '#0B1D42',
+      secondary: '#132D63',
+      accent: '#E8B838',
+      accentSoft: '#162C59',
+      bg: '#0E2148',
+      surface: '#152E60',
+      text: '#FDF8EC',
+      muted: '#D1DBF0',
+      border: '#E8B838'
+    }
+  },
+  {
+    id: 'pharaonic-luxor-turquoise',
+    frameStyle: 'pharaonic-papyrus',
+    category: 'pharaonic',
+    isDarkSlide: false,
+    name: { ar: 'الأقصر رملي وفيروزي', en: 'Luxor Sandstone & Turquoise' },
+    desc: { ar: 'رملي معبدي وفيروزي نيلي بإطار مصري قديم', en: 'Temple sandstone, Nile turquoise & antique gold' },
+    colors: {
+      primary: '#0D5E66',
+      secondary: '#137A85',
+      accent: '#C99326',
+      accentSoft: '#F5EFE0',
+      bg: '#FAF4E8',
+      surface: '#F3EBDC',
+      text: '#1D221F',
+      muted: '#525E59',
+      border: '#C99326'
+    }
   }
 ];
 
@@ -310,23 +445,24 @@ export const WORKFLOW_RECOMMENDED_THEMES = {
     'royal-navy-gold',
     'pitch-obsidian-gold',
     'minimal-swiss-blue',
-    'innovator-violet',
-    'consulting-slate',
-    'dev-cyber-dark'
+    'islamic-umayyad',
+    'pharaonic-papyrus-gold',
+    'consulting-slate'
   ],
   lectures: [
     'academic-sapphire',
+    'islamic-umayyad',
+    'islamic-abbasid',
     'trainer-emerald',
-    'warm-parchment',
-    'royal-navy-gold',
-    'research-sage'
+    'pharaonic-papyrus-gold',
+    'warm-parchment'
   ],
   design: [
     'gallery-noir-art',
+    'pharaonic-lapis-temple',
+    'islamic-ottoman',
     'innovator-violet',
-    'creative-coral-studio',
-    'royal-navy-gold',
-    'minimal-swiss-blue'
+    'creative-coral-studio'
   ],
   apps: [
     'blueprint-architect',
@@ -339,22 +475,23 @@ export const WORKFLOW_RECOMMENDED_THEMES = {
     'ats-clean-mono',
     'royal-navy-gold',
     'diplomatic-burgundy',
-    'consulting-slate',
-    'warm-parchment'
+    'islamic-abbasid',
+    'consulting-slate'
   ],
   content: [
     'creative-coral-studio',
     'innovator-violet',
-    'pitch-obsidian-gold',
-    'minimal-swiss-blue',
-    'royal-navy-gold'
+    'pharaonic-luxor-turquoise',
+    'islamic-ottoman',
+    'pitch-obsidian-gold'
   ],
   research: [
     'research-sage',
+    'islamic-abbasid',
+    'islamic-andalusian',
     'warm-parchment',
-    'academic-sapphire',
-    'consulting-slate',
-    'royal-navy-gold'
+    'pharaonic-papyrus-gold',
+    'academic-sapphire'
   ],
   business: [
     'finance-forest-gold',

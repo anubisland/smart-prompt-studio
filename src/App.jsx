@@ -45,6 +45,7 @@ export default function App() {
   const [step, setStep] = useState(1);
   const [selectedWorkflowId, setSelectedWorkflowId] = useState(null);
   const [inputMode, setInputMode] = useState('new'); // 'new' | 'source'
+  const [lectureMode, setLectureMode] = useState('new'); // 'new' | 'upgrade' | 'books'
   const [idea, setIdea] = useState('');
   const [sourceContent, setSourceContent] = useState('');
   const [answers, setAnswers] = useState({});
@@ -131,6 +132,7 @@ export default function App() {
     }));
     if (!preserveSource) {
       setInputMode('new');
+      setLectureMode('new');
       setSourceContent('');
     }
     setPromptEditedManually(false);
@@ -156,6 +158,7 @@ export default function App() {
       workflow: selectedWorkflow,
       idea,
       sourceContent: inputMode === 'source' ? sourceContent : '',
+      lectureMode,
       answers,
       extraValues,
       theme: activeTheme,
@@ -213,6 +216,9 @@ export default function App() {
 
     initWorkflowState(targetWf, { preserveSource: true });
     setInputMode('source');
+    if (targetWf.id === 'lectures') {
+      setLectureMode(selectedWorkflow.id === 'research' ? 'books' : 'upgrade');
+    }
     setSourceContent(contentToTransfer);
     setIdea(analysis?.firstTitle || parsedDoc.title || '');
     setAiResponse('');
@@ -531,25 +537,66 @@ export default function App() {
               </button>
             </div>
 
-            {/* INPUT MODE SWITCHER: NEW IDEA vs EXISTING CONTENT / FILE */}
-            <div className="mode-switcher-row">
-              <button
-                type="button"
-                className={`mode-tab-btn ${inputMode === 'new' ? 'active' : ''}`}
-                onClick={() => setInputMode('new')}
-              >
-                <Sparkles size={15} />
-                {t.inputModeNew}
-              </button>
-              <button
-                type="button"
-                className={`mode-tab-btn ${inputMode === 'source' ? 'active' : ''}`}
-                onClick={() => setInputMode('source')}
-              >
-                <FileUp size={15} />
-                {t.inputModeSource}
-              </button>
-            </div>
+            {/* INPUT MODE SWITCHER: 3 LECTURE MODES OR STANDARD NEW vs SOURCE */}
+            {selectedWorkflow.id === 'lectures' ? (
+              <div className="form-block" style={{ marginBottom: 16 }}>
+                <span className="form-label" style={{ fontSize: '0.88rem' }}>{t.lectureModeLabel}</span>
+                <div className="mode-switcher-row" style={{ marginBottom: 0 }}>
+                  <button
+                    type="button"
+                    className={`mode-tab-btn ${lectureMode === 'new' ? 'active' : ''}`}
+                    onClick={() => {
+                      setLectureMode('new');
+                      setInputMode('new');
+                    }}
+                  >
+                    <Sparkles size={15} />
+                    {t.lectureModeNew}
+                  </button>
+                  <button
+                    type="button"
+                    className={`mode-tab-btn ${lectureMode === 'upgrade' ? 'active' : ''}`}
+                    onClick={() => {
+                      setLectureMode('upgrade');
+                      setInputMode('source');
+                    }}
+                  >
+                    <Repeat2 size={15} />
+                    {t.lectureModeUpgrade}
+                  </button>
+                  <button
+                    type="button"
+                    className={`mode-tab-btn ${lectureMode === 'books' ? 'active' : ''}`}
+                    onClick={() => {
+                      setLectureMode('books');
+                      setInputMode('source');
+                    }}
+                  >
+                    <FileUp size={15} />
+                    {t.lectureModeBooks}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mode-switcher-row">
+                <button
+                  type="button"
+                  className={`mode-tab-btn ${inputMode === 'new' ? 'active' : ''}`}
+                  onClick={() => setInputMode('new')}
+                >
+                  <Sparkles size={15} />
+                  {t.inputModeNew}
+                </button>
+                <button
+                  type="button"
+                  className={`mode-tab-btn ${inputMode === 'source' ? 'active' : ''}`}
+                  onClick={() => setInputMode('source')}
+                >
+                  <FileUp size={15} />
+                  {t.inputModeSource}
+                </button>
+              </div>
+            )}
 
             {inputMode === 'source' && (
               <div className="source-import-box">
