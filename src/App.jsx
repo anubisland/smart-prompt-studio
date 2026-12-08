@@ -245,30 +245,24 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {/* LUXURY ROYAL NAVY & GOLD HEADER */}
+      {/* LUXURY ROYAL NAVY & GOLD HEADER (CLEAN: BANNER + QUICK ACTIONS) */}
       <header className="luxury-header">
         <div className="header-inner">
           <div className="header-top-row">
-            <div className="brand-lockup" onClick={() => setStep(1)} role="button" tabIndex={0}>
-              <div className="brand-banner-wrap">
-                <img
-                  src="./assets/icons/header-banner.png"
-                  alt={`${t.appTitle} | ${t.appSubtitle}`}
-                  className="brand-banner-img"
-                />
-              </div>
-              <div className="brand-meta">
-                <div className="brand-pill-row">
-                  <span className="anubis-badge">
-                    <Sparkles size={11} />
-                    {t.brand}
-                  </span>
-                  <span className="free-pill">{t.freeBadge}</span>
-                </div>
-                <h1 className="brand-title">{t.appTitle}</h1>
-                <p className="brand-subtitle">{t.appSubtitle}</p>
-                <p className="header-tagline-inline">{t.headerTagline}</p>
-              </div>
+            <div
+              className="brand-banner-trigger"
+              onClick={() => setStep(1)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') setStep(1);
+              }}
+            >
+              <img
+                src="./assets/icons/header-banner.png"
+                alt={`${t.appTitle} | ${t.appSubtitle}`}
+                className="brand-banner-img"
+              />
             </div>
 
             <div className="header-actions">
@@ -279,7 +273,7 @@ export default function App() {
                   onClick={handleInstallPwa}
                 >
                   <Download size={15} />
-                  {t.installApp}
+                  <span>{t.installApp}</span>
                 </button>
               )}
               <button
@@ -288,7 +282,9 @@ export default function App() {
                 onClick={() => setShowHistory(true)}
               >
                 <History size={15} />
-                {t.historyBtn} ({history.length})
+                <span>
+                  {t.historyBtn} ({history.length})
+                </span>
               </button>
               <button
                 type="button"
@@ -296,8 +292,31 @@ export default function App() {
                 onClick={handleToggleLanguage}
               >
                 <Globe size={15} />
-                {t.langSwitch}
+                <span>{t.langSwitch}</span>
               </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* MAIN STUDIO AREA */}
+      <main className="main-container">
+        {/* LIGHTER BLUE GRADIENT SUB-HERO CARD (INFO + FREE BADGE + 4-STEP BAR) */}
+        <section className="hero-subcard" aria-label={t.appTitle}>
+          <div className="hero-subcard-top">
+            <div className="hero-subcard-info">
+              <div className="brand-pill-row">
+                <span className="anubis-badge">
+                  <Sparkles size={11} />
+                  {t.brand}
+                </span>
+                <span className="free-pill">{t.freeBadge}</span>
+              </div>
+              <div className="hero-title-row">
+                <h1 className="hero-subcard-title">{t.appTitle}</h1>
+                <span className="hero-subcard-subtitle">{t.appSubtitle}</span>
+              </div>
+              <p className="hero-subcard-tagline">{t.headerTagline}</p>
             </div>
           </div>
 
@@ -327,11 +346,7 @@ export default function App() {
               );
             })}
           </nav>
-        </div>
-      </header>
-
-      {/* MAIN STUDIO AREA */}
-      <main className="main-container">
+        </section>
         {/* STEP 1: CHOOSE WORKFLOW */}
         {step === 1 && (
           <section>

@@ -85,35 +85,27 @@ textarea {
 .header-inner {
   position: relative;
   z-index: 2;
-  padding: 20px 28px 24px;
+  padding: 16px 26px 18px;
 }
 
 .header-top-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.brand-lockup {
-  display: flex;
-  align-items: center;
   gap: 18px;
-  cursor: pointer;
-  flex: 1;
-  min-width: 260px;
+  flex-wrap: nowrap;
 }
 
-.brand-banner-wrap {
-  width: min(360px, 100%);
+.brand-banner-trigger {
+  width: min(370px, 56vw);
   flex-shrink: 0;
+  cursor: pointer;
   border-radius: 18px;
-  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.36));
   transition: transform 0.2s ease;
 }
 
-.brand-lockup:hover .brand-banner-wrap {
+.brand-banner-trigger:hover {
   transform: translateY(-2px);
 }
 
@@ -124,12 +116,89 @@ textarea {
   border-radius: 16px;
 }
 
-.header-tagline-inline {
-  margin: 6px 0 0;
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==================== LIGHTER BLUE GRADIENT SUB-HERO CARD ==================== */
+.hero-subcard {
+  position: relative;
+  background: radial-gradient(circle at 12% 0%, rgba(232, 201, 107, 0.16), transparent 45%),
+    linear-gradient(135deg, #17356e 0%, #214a94 52%, #2c5eb5 100%);
+  color: #ffffff;
+  border-radius: 26px;
+  border: 1.5px solid rgba(232, 201, 107, 0.45);
+  box-shadow: 0 14px 34px rgba(17, 45, 98, 0.18);
+  padding: 22px 24px 20px;
+  margin-bottom: 26px;
+  overflow: hidden;
+}
+
+.hero-subcard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.35;
+}
+
+.hero-subcard-top {
+  position: relative;
+  z-index: 2;
+}
+
+.hero-subcard-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hero-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.hero-subcard-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.hero-subcard-subtitle {
   font-size: 0.92rem;
-  color: #dbe7ff;
-  max-width: 460px;
-  line-height: 1.55;
+  font-weight: 700;
+  color: var(--gold-200);
+  background: rgba(6, 16, 38, 0.25);
+  border: 1px solid rgba(232, 201, 107, 0.3);
+  padding: 2px 11px;
+  border-radius: 999px;
+}
+
+.hero-subcard-tagline {
+  margin: 2px 0 0;
+  font-size: 0.95rem;
+  color: #e4eeff;
+  line-height: 1.6;
+  max-width: 780px;
+}
+
+.hero-subcard .stepper-bar {
+  position: relative;
+  z-index: 2;
+  margin-top: 16px;
+  background: rgba(8, 22, 52, 0.34);
+  border-color: rgba(232, 201, 107, 0.3);
 }
 
 .app-icon-frame {
@@ -1304,17 +1373,36 @@ textarea {
 }
 
 @media (max-width: 760px) {
+  .luxury-header {
+    border-radius: 0 0 24px 24px;
+  }
   .header-inner {
-    padding: 16px 16px 20px;
+    padding: 14px 14px 16px;
   }
-  .brand-lockup {
+  .header-top-row {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+    align-items: center;
+    gap: 12px;
   }
-  .brand-banner-wrap {
+  .brand-banner-trigger {
+    width: min(320px, 92vw);
+  }
+  .header-actions {
     width: 100%;
-    max-width: 340px;
+    justify-content: center;
+    gap: 6px;
+  }
+  .header-btn {
+    padding: 8px 11px;
+    font-size: 0.8rem;
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 0;
+  }
+  .hero-subcard {
+    padding: 18px 16px 16px;
+    border-radius: 20px;
+    margin-bottom: 20px;
   }
   .stepper-bar {
     grid-template-columns: repeat(2, 1fr);
