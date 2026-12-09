@@ -407,44 +407,45 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
   const borderHex = hexNoHash(c.border, 'CBD5E1');
   const accentSoftHex = hexNoHash(c.accentSoft, 'FDF7E7');
 
-  // Pre-render high-res scenic/heritage PNG backdrops (Islamic 8-point star, Pharaonic Pyramids, Pitch Glow, Blueprint...)
-  const [coverBgPng, contentBgPng] = await Promise.all([
-    renderBackdropPngDataUrl(theme, { isCover: true }),
-    renderBackdropPngDataUrl(theme, { isCover: false })
-  ]);
+  // Load real high-res artistic JPEG backdrop if available
+  const artworkBgDataUrl = await renderBackdropPngDataUrl(theme);
+  const hasArtwork = Boolean(artworkBgDataUrl);
+  const useLightCoverText = theme.isDarkSlide || !hasArtwork;
 
   slides.forEach((slideData, idx) => {
     const slide = pptx.addSlide();
     const layout = slideData.layout || (idx === 0 ? 'COVER' : 'BULLETS');
 
     if (layout === 'COVER' || (idx === 0 && slideData.isCover)) {
-      slide.background = coverBgPng ? { data: coverBgPng } : { color: primaryHex };
+      slide.background = artworkBgDataUrl ? { data: artworkBgDataUrl } : { color: primaryHex };
 
-      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.14, fill: { color: accentHex } });
-      slide.addShape(pptx.ShapeType.rect, { x: 0.6, y: 4.92, w: 8.8, h: 0.03, fill: { color: accentHex } });
+      if (!hasArtwork) {
+        slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.14, fill: { color: accentHex } });
+        slide.addShape(pptx.ShapeType.rect, { x: 0.6, y: 4.92, w: 8.8, h: 0.03, fill: { color: accentHex } });
+      }
 
       slide.addText(`ANUBISLAND • ${workflowTitle}`, {
-        x: 0.7,
-        y: 0.75,
-        w: 8.6,
+        x: 0.9,
+        y: 0.9,
+        w: 8.2,
         h: 0.45,
         fontFace,
         fontSize: 13,
         bold: true,
-        color: accentHex,
+        color: useLightCoverText ? accentHex : hexNoHash(c.secondary, '17356E'),
         align: isArabic ? 'right' : 'left',
         rtlMode: isArabic
       });
 
       slide.addText(slideData.title, {
-        x: 0.7,
-        y: 1.5,
-        w: 8.6,
+        x: 0.9,
+        y: 1.55,
+        w: 8.2,
         h: 1.75,
         fontFace,
-        fontSize: headingPreset.pptxPt + 9,
+        fontSize: headingPreset.pptxPt + 8,
         bold: true,
-        color: 'FFFFFF',
+        color: useLightCoverText ? 'FFFFFF' : primaryHex,
         align: isArabic ? 'right' : 'left',
         valign: 'middle',
         rtlMode: isArabic
@@ -452,42 +453,44 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
 
       if (slideData.subtitle || slideData.bullets[0]) {
         slide.addText(slideData.subtitle || slideData.bullets[0], {
-          x: 0.7,
+          x: 0.9,
           y: 3.35,
-          w: 8.6,
-          h: 1.0,
+          w: 8.2,
+          h: 0.95,
           fontFace,
-          fontSize: bodyPreset.pptxPt + 2,
-          color: 'E2E8F0',
+          fontSize: bodyPreset.pptxPt + 1,
+          color: useLightCoverText ? 'E2E8F0' : mutedHex,
           align: isArabic ? 'right' : 'left',
           rtlMode: isArabic
         });
       }
 
       slide.addText('Smart Prompt Bridge | جسر البرومبت الذكي', {
-        x: 0.7,
-        y: 5.05,
-        w: 8.6,
+        x: 0.9,
+        y: 4.7,
+        w: 8.2,
         h: 0.35,
         fontFace,
         fontSize: 11,
-        color: 'CBD5E1',
+        color: useLightCoverText ? 'CBD5E1' : mutedHex,
         align: isArabic ? 'right' : 'left',
         rtlMode: isArabic
       });
     } else if (layout === 'CLOSING') {
-      slide.background = coverBgPng ? { data: coverBgPng } : { color: primaryHex };
-      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.12, fill: { color: accentHex } });
+      slide.background = artworkBgDataUrl ? { data: artworkBgDataUrl } : { color: primaryHex };
+      if (!hasArtwork) {
+        slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.12, fill: { color: accentHex } });
+      }
 
       slide.addText(slideData.title, {
-        x: 0.7,
-        y: 0.6,
-        w: 8.6,
-        h: 0.9,
+        x: 0.9,
+        y: 0.8,
+        w: 8.2,
+        h: 0.8,
         fontFace,
-        fontSize: headingPreset.pptxPt + 4,
+        fontSize: headingPreset.pptxPt + 3,
         bold: true,
-        color: accentHex,
+        color: useLightCoverText ? accentHex : primaryHex,
         align: isArabic ? 'right' : 'left',
         rtlMode: isArabic
       });
@@ -499,7 +502,7 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
             bullet: { code: '25C6', color: accentHex },
             fontFace,
             fontSize: bodyPreset.pptxPt + 1,
-            color: 'FFFFFF',
+            color: useLightCoverText ? 'FFFFFF' : textHex,
             breakLine: true,
             paraSpaceAfter: 12,
             align: isArabic ? 'right' : 'left',
@@ -508,44 +511,30 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
         })
       );
 
-      slide.addText(items, { x: 0.7, y: 1.75, w: 8.6, h: 3.0, valign: 'top', rtlMode: isArabic });
+      slide.addText(items, { x: 0.9, y: 1.75, w: 8.2, h: 2.9, valign: 'top', rtlMode: isArabic });
     } else {
-      slide.background = contentBgPng ? { data: contentBgPng } : { color: bgHex };
+      slide.background = artworkBgDataUrl ? { data: artworkBgDataUrl } : { color: bgHex };
 
-      // Header band (subtle semi-transparent or inset so full heritage frame stays visible!)
-      const isHeritage =
-        theme.frameStyle === 'islamic-star' ||
-        theme.frameStyle === 'islamic-arabesque' ||
-        theme.frameStyle === 'pharaonic-papyrus' ||
-        theme.frameStyle === 'pharaonic-temple';
-      const isMinimal = theme.frameStyle === 'minimal-top';
-
-      if (!isMinimal) {
-        slide.addShape(pptx.ShapeType.rect, {
-          x: isHeritage ? 0.45 : 0,
-          y: isHeritage ? 0.36 : 0,
-          w: isHeritage ? 9.1 : 10,
-          h: 0.92,
-          fill: { color: primaryHex, transparency: isHeritage ? 8 : 0 }
-        });
+      if (!hasArtwork) {
+        slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.92, fill: { color: primaryHex } });
       }
       slide.addShape(pptx.ShapeType.rect, {
-        x: isHeritage ? 0.45 : 0,
-        y: isHeritage ? 1.28 : 0.92,
-        w: isHeritage ? 9.1 : 10,
-        h: 0.05,
+        x: hasArtwork ? 0.85 : 0,
+        y: hasArtwork ? 1.24 : 0.92,
+        w: hasArtwork ? 8.3 : 10,
+        h: 0.04,
         fill: { color: accentHex }
       });
 
       slide.addText(slideData.title, {
-        x: 0.65,
-        y: isHeritage ? 0.42 : 0.14,
-        w: 8.7,
-        h: 0.72,
+        x: 0.85,
+        y: hasArtwork ? 0.56 : 0.14,
+        w: 8.3,
+        h: 0.65,
         fontFace,
         fontSize: headingPreset.pptxPt,
         bold: true,
-        color: isMinimal ? primaryHex : 'FFFFFF',
+        color: hasArtwork ? (theme.isDarkSlide ? 'FFFFFF' : primaryHex) : 'FFFFFF',
         align: isArabic ? 'right' : 'left',
         valign: 'middle',
         rtlMode: isArabic

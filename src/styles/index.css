@@ -1720,15 +1720,47 @@ html[dir='rtl'] .model-card:hover {
 .live-mini-slide {
   aspect-ratio: 16 / 9;
   border-radius: 12px;
-  background-size: cover;
+  background-size: 100% 100%;
   background-position: center;
-  padding: 18px 20px;
+  padding: 22px 26px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 6px;
   box-shadow: 0 8px 20px rgba(11, 27, 59, 0.12);
   overflow: hidden;
+}
+
+.slide-artwork-frame {
+  padding: 42px 52px;
+}
+
+.artwork-header-band {
+  padding: 6px 0 12px !important;
+  border-bottom-width: 2.5px !important;
+}
+
+.doc-artwork-frame {
+  padding: 46px 54px;
+}
+
+.doc-artwork-frame .doc-banner {
+  padding: 8px 0 16px;
+}
+
+.doc-artwork-frame .doc-body {
+  padding: 18px 0;
+}
+
+.doc-artwork-frame .doc-footer {
+  padding: 12px 0 0;
+}
+
+@media (max-width: 760px) {
+  .slide-artwork-frame,
+  .doc-artwork-frame {
+    padding: 24px 22px;
+  }
 }
 
 .live-mini-slide.content {

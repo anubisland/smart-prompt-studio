@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Palette, Type, Check, Eye } from 'lucide-react';
 import {
   THEMES,
@@ -7,7 +7,6 @@ import {
   getRecommendedThemes,
   getThemeById
 } from '../skills/themeLibrary';
-import { buildBackdropSvg, svgToDataUri } from '../skills/backdropRenderer';
 
 export default function DesignStudioBar({
   workflowId,
@@ -20,40 +19,25 @@ export default function DesignStudioBar({
   const [filterTab, setFilterTab] = useState('recommended');
 
   const recommended = getRecommendedThemes(workflowId);
+  const modernThemes = THEMES.filter((th) => th.category === 'modern');
+  const classicThemes = THEMES.filter((th) => th.category === 'classic');
   const islamicThemes = THEMES.filter((th) => th.category === 'islamic');
   const pharaonicThemes = THEMES.filter((th) => th.category === 'pharaonic');
 
   const visibleThemes =
-    filterTab === 'islamic'
-      ? islamicThemes
-      : filterTab === 'pharaonic'
-        ? pharaonicThemes
-        : filterTab === 'all'
-          ? THEMES
-          : recommended;
-
-  // Memoize real SVG backdrop thumbnails for visible themes
-  const thumbnailsMap = useMemo(() => {
-    const map = new Map();
-    visibleThemes.forEach((th) => {
-      map.set(
-        th.id,
-        svgToDataUri(buildBackdropSvg(th, { isCover: false, width: 640, height: 360 }))
-      );
-    });
-    return map;
-  }, [visibleThemes]);
+    filterTab === 'modern'
+      ? modernThemes
+      : filterTab === 'classic'
+        ? classicThemes
+        : filterTab === 'islamic'
+          ? islamicThemes
+          : filterTab === 'pharaonic'
+            ? pharaonicThemes
+            : filterTab === 'all'
+              ? THEMES
+              : recommended;
 
   const activeTheme = getThemeById(designConfig.themeId);
-  const activePreviewBg = useMemo(
-    () => svgToDataUri(buildBackdropSvg(activeTheme, { isCover: false, width: 800, height: 450 })),
-    [activeTheme]
-  );
-  const activeCoverBg = useMemo(
-    () => svgToDataUri(buildBackdropSvg(activeTheme, { isCover: true, width: 800, height: 450 })),
-    [activeTheme]
-  );
-
   const fontFamily = `'${designConfig.font || 'Cairo'}', 'Cairo', sans-serif`;
   const headingPreset =
     SIZE_PRESETS.heading.find((s) => s.id === designConfig.headingSize) || SIZE_PRESETS.heading[1];
@@ -75,6 +59,20 @@ export default function DesignStudioBar({
             onClick={() => setFilterTab('recommended')}
           >
             {t.filterRecommended}
+          </button>
+          <button
+            type="button"
+            className={`theme-filter-btn ${filterTab === 'modern' ? 'active' : ''}`}
+            onClick={() => setFilterTab('modern')}
+          >
+            {t.filterModern.replace('{count}', String(modernThemes.length))}
+          </button>
+          <button
+            type="button"
+            className={`theme-filter-btn ${filterTab === 'classic' ? 'active' : ''}`}
+            onClick={() => setFilterTab('classic')}
+          >
+            {t.filterClassic.replace('{count}', String(classicThemes.length))}
           </button>
           <button
             type="button"
@@ -100,11 +98,10 @@ export default function DesignStudioBar({
         </div>
       </div>
 
-      {/* LIVE VISUAL GALLERY WITH REAL 16:9 BACKDROP & FRAME THUMBNAILS */}
+      {/* REAL ARTWORK 16:9 VISUAL GALLERY */}
       <div className="themes-visual-grid">
         {visibleThemes.map((theme) => {
           const isSelected = designConfig.themeId === theme.id;
-          const thumbUrl = thumbnailsMap.get(theme.id);
           return (
             <button
               key={theme.id}
@@ -115,23 +112,23 @@ export default function DesignStudioBar({
               <div
                 className="theme-visual-thumb"
                 style={{
-                  backgroundImage: `url("${thumbUrl}")`
+                  backgroundImage: theme.backdropImage ? `url("${theme.backdropImage}")` : 'none',
+                  backgroundColor: theme.colors.bg,
+                  border: theme.backdropImage ? 'none' : `1px solid ${theme.colors.border}`
                 }}
               >
-                <div
-                  className="thumb-mini-title"
-                  style={{
-                    background:
-                      theme.frameStyle === 'minimal-top'
-                        ? 'transparent'
-                        : `${theme.colors.primary}E0`,
-                    color:
-                      theme.frameStyle === 'minimal-top' ? theme.colors.primary : '#FFFFFF',
-                    borderBottomColor: theme.colors.accent
-                  }}
-                >
-                  {lang === 'ar' ? 'عنوان نموذجي' : 'Sample Title'}
-                </div>
+                {!theme.backdropImage && (
+                  <div
+                    className="thumb-mini-title"
+                    style={{
+                      background: theme.colors.primary,
+                      color: '#FFFFFF',
+                      borderBottomColor: theme.colors.accent
+                    }}
+                  >
+                    ATS
+                  </div>
+                )}
                 {isSelected && (
                   <span className="theme-check-dot">
                     <Check size={12} />
@@ -161,35 +158,59 @@ export default function DesignStudioBar({
           <div className="live-showcase-pair">
             {/* Cover Preview */}
             <div
-              className="live-mini-slide"
+              className="live-mini-slide artwork-pad"
               style={{
-                backgroundImage: `url("${activeCoverBg}")`,
+                backgroundImage: activeTheme.backdropImage
+                  ? `url("${activeTheme.backdropImage}")`
+                  : 'none',
+                backgroundColor: activeTheme.backdropImage
+                  ? activeTheme.colors.bg
+                  : activeTheme.colors.primary,
                 fontFamily
               }}
             >
-              <span className="live-mini-badge" style={{ color: activeTheme.colors.accent }}>
+              <span
+                className="live-mini-badge"
+                style={{
+                  color: activeTheme.isDarkSlide
+                    ? activeTheme.colors.accent
+                    : activeTheme.colors.secondary
+                }}
+              >
                 ANUBISLAND
               </span>
               <strong
                 style={{
-                  color: '#FFFFFF',
-                  fontSize: `calc(1.08rem * ${headingPreset.cssScale})`
+                  color: activeTheme.isDarkSlide || !activeTheme.backdropImage
+                    ? '#FFFFFF'
+                    : activeTheme.colors.primary,
+                  fontSize: `calc(1.12rem * ${headingPreset.cssScale})`
                 }}
               >
-                {lang === 'ar' ? 'شريحة الغلاف / الترويسة' : 'Cover / Title Slide'}
+                {lang === 'ar' ? 'عنوان العرض أو المحاضرة' : 'Presentation / Lecture Title'}
               </strong>
-              <span style={{ color: 'rgba(255,255,255,0.85)', fontSize: `${bodyPreset.cssPx - 3}px` }}>
+              <span
+                style={{
+                  color: activeTheme.isDarkSlide || !activeTheme.backdropImage
+                    ? 'rgba(255,255,255,0.86)'
+                    : activeTheme.colors.muted,
+                  fontSize: `${bodyPreset.cssPx - 3}px`
+                }}
+              >
                 {lang === 'ar'
-                  ? 'هكذا يظهر غلاف عرضك أو مستندك'
-                  : 'How your cover & title page will look'}
+                  ? 'هكذا يظهر غلاف عملك بالخلفية والإطار الحقيقي'
+                  : 'How your cover looks with the real artwork frame'}
               </span>
             </div>
 
             {/* Content Preview */}
             <div
-              className="live-mini-slide content"
+              className="live-mini-slide content artwork-pad"
               style={{
-                backgroundImage: `url("${activePreviewBg}")`,
+                backgroundImage: activeTheme.backdropImage
+                  ? `url("${activeTheme.backdropImage}")`
+                  : 'none',
+                backgroundColor: activeTheme.colors.bg,
                 fontFamily,
                 color: activeTheme.colors.text
               }}
@@ -197,26 +218,23 @@ export default function DesignStudioBar({
               <div
                 className="live-mini-content-head"
                 style={{
-                  background:
-                    activeTheme.frameStyle === 'minimal-top'
-                      ? 'transparent'
-                      : `${activeTheme.colors.primary}E6`,
-                  color:
-                    activeTheme.frameStyle === 'minimal-top'
-                      ? activeTheme.colors.primary
-                      : '#FFFFFF',
+                  background: 'transparent',
+                  color: activeTheme.isDarkSlide
+                    ? activeTheme.colors.accent
+                    : activeTheme.colors.primary,
                   borderBottomColor: activeTheme.colors.accent,
-                  fontSize: `calc(0.9rem * ${headingPreset.cssScale})`
+                  fontSize: `calc(0.95rem * ${headingPreset.cssScale})`,
+                  paddingInline: 0
                 }}
               >
                 {lang === 'ar' ? 'عنوان شريحة المحتوى' : 'Content Slide Heading'}
               </div>
               <div
                 className="live-mini-content-body"
-                style={{ fontSize: `${bodyPreset.cssPx - 3}px` }}
+                style={{ fontSize: `${bodyPreset.cssPx - 3}px`, paddingInline: 0 }}
               >
-                <div>◆ {lang === 'ar' ? 'النقطة الأولى مع الخلفية والإطار الفعلي' : 'First key point over real backdrop'}</div>
-                <div>◆ {lang === 'ar' ? 'معاينة فورية للخط وحجم النص المختار' : 'Live preview of chosen font & size'}</div>
+                <div>◆ {lang === 'ar' ? 'النص داخل المساحة الصافية المحمية بالإطار' : 'Clean legible text inside the artistic frame'}</div>
+                <div>◆ {lang === 'ar' ? 'نفس الخلفية تُطبع بدقة عالية في PowerPoint وPDF' : 'Exported in high-res inside PowerPoint & PDF'}</div>
               </div>
             </div>
           </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-prompt-studio-v13';
+const CACHE_NAME = 'smart-prompt-studio-v14';
 const CORE_ASSETS = [
   './',
   './index.html',
