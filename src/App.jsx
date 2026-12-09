@@ -71,6 +71,9 @@ export default function App() {
   const [customPrompt, setCustomPrompt] = useState('');
   const [promptEditedManually, setPromptEditedManually] = useState(false);
   const [aiResponse, setAiResponse] = useState('');
+  const [isCurrentSaved, setIsCurrentSaved] = useState(false);
+  const [showRawEditor, setShowRawEditor] = useState(false);
+  const [sourceOriginTitle, setSourceOriginTitle] = useState('');
   const [viewMode, setViewMode] = useState('document');
   const [exportingType, setExportingType] = useState(null);
   const [toast, setToast] = useState('');
@@ -155,8 +158,11 @@ export default function App() {
       setInputMode('new');
       setLectureMode('new');
       setSourceContent('');
+      setSourceOriginTitle('');
     }
     setPromptEditedManually(false);
+    setIsCurrentSaved(false);
+    setShowRawEditor(false);
   };
 
   const handleSelectWorkflow = (wf) => {
@@ -229,10 +235,29 @@ export default function App() {
     }
   };
 
-  const handleSmartHandoff = (targetWorkflowId) => {
+  const handleSmartHandoff = async (targetWorkflowId) => {
     const targetWf = WORKFLOWS.find((w) => w.id === targetWorkflowId);
     if (!targetWf || !aiResponse.trim()) return;
     const contentToTransfer = aiResponse;
+    const currentTitle = parsedDoc.title || selectedWorkflow.title[lang];
+
+    // Auto-save current work into Smart Vault first so user never loses it!
+    if (!isCurrentSaved) {
+      try {
+        await saveVaultItem({
+          workflowId: selectedWorkflow.id,
+          title: currentTitle,
+          response: contentToTransfer,
+          viewMode,
+          designConfig,
+          createdAtLabel: new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US')
+        });
+        await refreshVault();
+      } catch {
+        // continue handoff even if storage fails
+      }
+    }
+
     const analysis = analyzeSourceContent(contentToTransfer);
 
     initWorkflowState(targetWf, { preserveSource: true });
@@ -241,11 +266,12 @@ export default function App() {
       setLectureMode(selectedWorkflow.id === 'research' ? 'books' : 'upgrade');
     }
     setSourceContent(contentToTransfer);
-    setIdea(analysis?.firstTitle || parsedDoc.title || '');
+    setSourceOriginTitle(currentTitle);
+    setIdea(analysis?.firstTitle || currentTitle || '');
     setAiResponse('');
     setStep(2);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast(t.handoffSuccessToast.replace('{target}', targetWf.title[lang]));
+    showToast(t.handoffAutoSavedToast.replace('{target}', targetWf.title[lang]));
   };
 
   const handleCopyOnly = async () => {
@@ -274,6 +300,8 @@ export default function App() {
       const text = await navigator.clipboard.readText();
       if (text) {
         setAiResponse(text);
+        setIsCurrentSaved(false);
+        setShowRawEditor(false);
       }
     } catch {
       showToast(t.clipboardDenied);
@@ -283,6 +311,8 @@ export default function App() {
   const handleLoadDemo = () => {
     const demoLang = outputLang === 'en' ? 'en' : lang;
     setAiResponse(selectedWorkflow.demoResponse[demoLang] || selectedWorkflow.demoResponse.ar);
+    setIsCurrentSaved(false);
+    setShowRawEditor(false);
   };
 
   const parsedDoc = useMemo(() => parseMarkdownDocument(aiResponse), [aiResponse]);
@@ -323,6 +353,7 @@ export default function App() {
         createdAtLabel: new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US')
       });
       await refreshVault();
+      setIsCurrentSaved(true);
       showToast(t.savedToast);
     } catch {
       showToast(t.exportError);
@@ -343,6 +374,8 @@ export default function App() {
 
     setSelectedWorkflowId(item.workflowId);
     setAiResponse(fullResponse);
+    setIsCurrentSaved(true);
+    setShowRawEditor(false);
     setViewMode(item.viewMode || 'document');
     if (item.designConfig) setDesignConfig(item.designConfig);
     setShowHistory(false);
@@ -576,6 +609,12 @@ export default function App() {
         {/* STEP 2: IDEA / READY CONTENT + SMART QUESTIONS + DESIGN STUDIO */}
         {step === 2 && (
           <section className="studio-card">
+            {sourceOriginTitle && (
+              <div className="origin-breadcrumb-bar">
+                <Check size={15} />
+                <span>{t.originBanner.replace('{title}', sourceOriginTitle)}</span>
+              </div>
+            )}
             <div
               className="selected-workflow-banner"
               style={{
@@ -943,7 +982,7 @@ export default function App() {
           </section>
         )}
 
-        {/* STEP 4: PASTE AI RESPONSE, LIVE THEME SWITCH & INSTANT EXPORT */}
+        {/* STEP 4: PASTE AI RESPONSE, LIVE THEME SWITCH & CLEAR CLOSURE */}
         {step === 4 && (
           <section className="studio-card">
             <div className="section-heading" style={{ textAlign: 'start', marginBottom: 16 }}>
@@ -951,139 +990,183 @@ export default function App() {
               <p style={{ margin: 0 }}>{t.step4Sub}</p>
             </div>
 
-            <div className="paste-toolbar">
-              <div className="toolbar-group">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={handlePasteFromClipboard}
-                >
-                  <ClipboardPaste size={16} />
-                  {t.pasteClipboard}
-                </button>
-                <button type="button" className="btn btn-gold" onClick={handleLoadDemo}>
-                  <Sparkles size={16} />
-                  {t.loadDemo}
-                </button>
-                {aiResponse && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={() => setAiResponse('')}
-                  >
-                    <Trash2 size={15} />
-                    {t.clearText}
+            {!aiResponse.trim() ? (
+              /* CLEAN PASTE-ONLY VIEW BEFORE RESPONSE ARRIVES */
+              <div>
+                <div className="paste-toolbar">
+                  <div className="toolbar-group">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={handlePasteFromClipboard}
+                    >
+                      <ClipboardPaste size={16} />
+                      {t.pasteClipboard}
+                    </button>
+                    <button type="button" className="btn btn-gold" onClick={handleLoadDemo}>
+                      <Sparkles size={16} />
+                      {t.loadDemo}
+                    </button>
+                  </div>
+                  <button type="button" className="btn btn-secondary" onClick={() => setStep(3)}>
+                    <BackArrow size={15} />
+                    {t.back}
                   </button>
+                </div>
+
+                <textarea
+                  className="studio-textarea"
+                  style={{ minHeight: 190 }}
+                  value={aiResponse}
+                  onChange={(e) => {
+                    setAiResponse(e.target.value);
+                    setIsCurrentSaved(false);
+                  }}
+                  placeholder={t.pastePlaceholder}
+                />
+              </div>
+            ) : (
+              /* CLEAN RESULT STUDIO ONCE RESPONSE IS PASTED */
+              <div>
+                {/* CLEAR SAVE STATUS BAR */}
+                <div className={`save-status-bar ${isCurrentSaved ? 'saved' : 'unsaved'}`}>
+                  <div className="save-status-left">
+                    {isCurrentSaved ? <Check size={16} /> : <Bookmark size={16} />}
+                    <strong>
+                      {isCurrentSaved ? t.savedStatusBadge : t.unsavedStatusBadge}
+                    </strong>
+                  </div>
+                  <div className="toolbar-group">
+                    {!isCurrentSaved && (
+                      <button
+                        type="button"
+                        className="btn btn-gold"
+                        style={{ padding: '7px 14px', fontSize: '0.84rem' }}
+                        onClick={handleSaveHistory}
+                      >
+                        <Bookmark size={15} />
+                        {t.saveNowBtn}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      style={{ padding: '7px 12px', fontSize: '0.82rem' }}
+                      onClick={() => setShowRawEditor((v) => !v)}
+                    >
+                      {showRawEditor ? t.toggleRawTextHide : t.toggleRawTextShow}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                      onClick={() => {
+                        setAiResponse('');
+                        setIsCurrentSaved(false);
+                        setShowRawEditor(false);
+                      }}
+                    >
+                      <Trash2 size={14} />
+                      {t.clearText}
+                    </button>
+                  </div>
+                </div>
+
+                {showRawEditor && (
+                  <textarea
+                    className="studio-textarea"
+                    style={{ minHeight: 160, marginBottom: 16 }}
+                    value={aiResponse}
+                    onChange={(e) => {
+                      setAiResponse(e.target.value);
+                      setIsCurrentSaved(false);
+                    }}
+                    placeholder={t.pastePlaceholder}
+                  />
                 )}
-              </div>
 
-              <button type="button" className="btn btn-secondary" onClick={() => setStep(3)}>
-                <BackArrow size={15} />
-                {t.back}
-              </button>
-            </div>
+                {/* LIVE DESIGN THEME & TYPOGRAPHY SWITCHER */}
+                <div style={{ marginTop: 14 }}>
+                  <DesignStudioBar
+                    workflowId={selectedWorkflow.id}
+                    designConfig={designConfig}
+                    onChange={setDesignConfig}
+                    lang={lang}
+                    t={t}
+                    compact
+                  />
+                </div>
 
-            <textarea
-              className="studio-textarea"
-              style={{ minHeight: 150 }}
-              value={aiResponse}
-              onChange={(e) => setAiResponse(e.target.value)}
-              placeholder={t.pastePlaceholder}
-            />
+                {/* VIEW MODE + DIRECT EXPORTS BAR */}
+                <div className="studio-controls-bar">
+                  <div className="view-tabs" role="tablist">
+                    <button
+                      type="button"
+                      className={`view-tab ${viewMode === 'document' ? 'active' : ''}`}
+                      onClick={() => setViewMode('document')}
+                    >
+                      <FileText size={15} />
+                      {t.viewModes.document}
+                    </button>
+                    <button
+                      type="button"
+                      className={`view-tab ${viewMode === 'slides' ? 'active' : ''}`}
+                      onClick={() => setViewMode('slides')}
+                    >
+                      <Presentation size={15} />
+                      {t.viewModes.slides}
+                    </button>
+                    <button
+                      type="button"
+                      className={`view-tab ${viewMode === 'visual' ? 'active' : ''}`}
+                      onClick={() => setViewMode('visual')}
+                    >
+                      <Layers size={15} />
+                      {t.viewModes.visual}
+                    </button>
+                  </div>
 
-            {/* LIVE DESIGN THEME & TYPOGRAPHY SWITCHER */}
-            <div style={{ marginTop: 18 }}>
-              <DesignStudioBar
-                workflowId={selectedWorkflow.id}
-                designConfig={designConfig}
-                onChange={setDesignConfig}
-                lang={lang}
-                t={t}
-                compact
-              />
-            </div>
+                  <div className="export-buttons">
+                    <button
+                      type="button"
+                      className="export-btn export-word"
+                      disabled={Boolean(exportingType)}
+                      onClick={() => handleExport('docx')}
+                    >
+                      <FileSpreadsheet size={15} />
+                      {exportingType === 'docx' ? t.exporting : t.exportWord}
+                    </button>
+                    <button
+                      type="button"
+                      className="export-btn export-pptx"
+                      disabled={Boolean(exportingType)}
+                      onClick={() => handleExport('pptx')}
+                    >
+                      <Presentation size={15} />
+                      {exportingType === 'pptx' ? t.exporting : t.exportPptx}
+                    </button>
+                    <button
+                      type="button"
+                      className="export-btn export-pdf"
+                      disabled={Boolean(exportingType)}
+                      onClick={() => handleExport('pdf')}
+                    >
+                      <FileText size={15} />
+                      {exportingType === 'pdf' ? t.exporting : t.exportPdf}
+                    </button>
+                    <button
+                      type="button"
+                      className="export-btn export-png"
+                      disabled={Boolean(exportingType)}
+                      onClick={() => handleExport('png')}
+                    >
+                      <ImageIcon size={15} />
+                      {exportingType === 'png' ? t.exporting : t.exportPng}
+                    </button>
+                  </div>
+                </div>
 
-            {/* VIEW MODE + DIRECT EXPORTS BAR */}
-            <div className="studio-controls-bar">
-              <div className="view-tabs" role="tablist">
-                <button
-                  type="button"
-                  className={`view-tab ${viewMode === 'document' ? 'active' : ''}`}
-                  onClick={() => setViewMode('document')}
-                >
-                  <FileText size={15} />
-                  {t.viewModes.document}
-                </button>
-                <button
-                  type="button"
-                  className={`view-tab ${viewMode === 'slides' ? 'active' : ''}`}
-                  onClick={() => setViewMode('slides')}
-                >
-                  <Presentation size={15} />
-                  {t.viewModes.slides}
-                </button>
-                <button
-                  type="button"
-                  className={`view-tab ${viewMode === 'visual' ? 'active' : ''}`}
-                  onClick={() => setViewMode('visual')}
-                >
-                  <Layers size={15} />
-                  {t.viewModes.visual}
-                </button>
-              </div>
-
-              <div className="export-buttons">
-                <button
-                  type="button"
-                  className="export-btn export-word"
-                  disabled={!aiResponse.trim() || Boolean(exportingType)}
-                  onClick={() => handleExport('docx')}
-                >
-                  <FileSpreadsheet size={15} />
-                  {exportingType === 'docx' ? t.exporting : t.exportWord}
-                </button>
-                <button
-                  type="button"
-                  className="export-btn export-pptx"
-                  disabled={!aiResponse.trim() || Boolean(exportingType)}
-                  onClick={() => handleExport('pptx')}
-                >
-                  <Presentation size={15} />
-                  {exportingType === 'pptx' ? t.exporting : t.exportPptx}
-                </button>
-                <button
-                  type="button"
-                  className="export-btn export-pdf"
-                  disabled={!aiResponse.trim() || Boolean(exportingType)}
-                  onClick={() => handleExport('pdf')}
-                >
-                  <FileText size={15} />
-                  {exportingType === 'pdf' ? t.exporting : t.exportPdf}
-                </button>
-                <button
-                  type="button"
-                  className="export-btn export-png"
-                  disabled={!aiResponse.trim() || Boolean(exportingType)}
-                  onClick={() => handleExport('png')}
-                >
-                  <ImageIcon size={15} />
-                  {exportingType === 'png' ? t.exporting : t.exportPng}
-                </button>
-                <button
-                  type="button"
-                  className="export-btn export-save"
-                  disabled={!aiResponse.trim()}
-                  onClick={handleSaveHistory}
-                >
-                  <Bookmark size={15} />
-                  {t.saveProject}
-                </button>
-              </div>
-            </div>
-
-            {/* LIVE FORMATTED PREVIEW */}
-            {aiResponse.trim() ? (
-              <>
+                {/* LIVE FORMATTED PREVIEW */}
                 <StudioPreview
                   previewRef={previewRef}
                   parsed={parsedDoc}
@@ -1095,39 +1178,43 @@ export default function App() {
                   uiLang={lang}
                 />
 
-                {/* SMART HANDOFF BAR: TRANSFORM THIS OUTPUT INTO ANOTHER WORKFLOW */}
-                {handoffOptions.length > 0 && (
-                  <div className="handoff-bar">
-                    <div className="handoff-title">
-                      <Repeat2 size={18} />
-                      <span>{t.handoffTitle}</span>
-                    </div>
-                    <div className="handoff-actions">
-                      {handoffOptions.map((opt) => (
-                        <button
-                          key={opt.targetId}
-                          type="button"
-                          className="btn btn-gold"
-                          onClick={() => handleSmartHandoff(opt.targetId)}
-                        >
-                          <Sparkles size={15} />
-                          {opt.label[lang]}
-                          <ForwardArrow size={15} />
-                        </button>
-                      ))}
-                    </div>
+                {/* CLEAR CLOSURE & NEXT STEP CARD */}
+                <div className="closure-card">
+                  <div className="closure-header">
+                    <h3>{t.closureTitle}</h3>
+                    <p>{t.closureSub}</p>
                   </div>
-                )}
-              </>
-            ) : (
-              <div className="preview-stage empty-preview">
-                <FileImage size={42} color="#94a3b8" />
-                <h3>{t.emptyPreviewTitle}</h3>
-                <p style={{ maxWidth: 460, margin: '0 auto 16px' }}>{t.emptyPreviewSub}</p>
-                <button type="button" className="btn btn-gold" onClick={handleLoadDemo}>
-                  <Sparkles size={16} />
-                  {t.loadDemo}
-                </button>
+                  <div className="closure-actions">
+                    {!isCurrentSaved && (
+                      <button type="button" className="btn btn-gold" onClick={handleSaveHistory}>
+                        <Bookmark size={16} />
+                        {t.saveNowBtn}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setStep(1);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    >
+                      {t.finishReturnHome}
+                    </button>
+                    {handoffOptions.map((opt) => (
+                      <button
+                        key={opt.targetId}
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => handleSmartHandoff(opt.targetId)}
+                      >
+                        <Repeat2 size={15} />
+                        {opt.label[lang]}
+                        <ForwardArrow size={15} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </section>

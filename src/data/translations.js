@@ -114,7 +114,17 @@ export const TRANSLATIONS = {
     vaultLoadMore: 'عرض المزيد',
     vaultBackupSuccess: 'تم تحميل النسخة الاحتياطية لجميع أعمالك بنجاح!',
     vaultRestoreSuccess: 'تمت استعادة {count} عمل إلى مخزنك الشخصي!',
-    vaultRestoreError: 'ملف النسخة الاحتياطية غير صالح.'
+    vaultRestoreError: 'ملف النسخة الاحتياطية غير صالح.',
+    savedStatusBadge: 'محفوظ في مخزن الأعمال',
+    unsavedStatusBadge: 'لم يُحفظ في المخزن بعد',
+    saveNowBtn: 'احفظه الآن في المخزن',
+    toggleRawTextShow: 'تعديل النص الملصق',
+    toggleRawTextHide: 'إخفاء النص الخام',
+    closureTitle: 'انتهيت من هذا العمل — ماذا تحب أن تفعل الآن؟',
+    closureSub: 'يمكنك حفظه في مخزنك أو العودة للرئيسية، أو الاستفادة منه مباشرة في مسار آخر (سيُحفظ تلقائياً قبل الانتقال).',
+    finishReturnHome: 'إنهاء والعودة للرئيسية',
+    originBanner: 'أنت تعمل الآن انطلاقاً من: «{title}» (محفوظ في مخزن أعمالك ✓)',
+    handoffAutoSavedToast: '✓ تم حفظ عملك في مخزن الأعمال تلقائياً — والآن نجهّز لك «{target}»!'
   },
   en: {
     brand: 'Anubisland',
@@ -231,6 +241,16 @@ export const TRANSLATIONS = {
     vaultLoadMore: 'Load More',
     vaultBackupSuccess: 'Backup file downloaded successfully!',
     vaultRestoreSuccess: 'Restored {count} works into your Smart Vault!',
-    vaultRestoreError: 'Invalid backup JSON file.'
+    vaultRestoreError: 'Invalid backup JSON file.',
+    savedStatusBadge: 'Saved in Smart Vault',
+    unsavedStatusBadge: 'Not saved to Vault yet',
+    saveNowBtn: 'Save to Vault Now',
+    toggleRawTextShow: 'Edit Raw Pasted Text',
+    toggleRawTextHide: 'Hide Raw Text',
+    closureTitle: 'Your Deliverable Is Ready — What Would You Like to Do Next?',
+    closureSub: 'Save it to your Vault, return home, or repurpose it into another workflow (it will be auto-saved first).',
+    finishReturnHome: 'Finish & Return Home',
+    originBanner: 'Building from: "{title}" (Safely saved in your Vault ✓)',
+    handoffAutoSavedToast: '✓ Auto-saved your work to Vault — now setting up "{target}"!'
   }
 };

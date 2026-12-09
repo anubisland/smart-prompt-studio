@@ -158,7 +158,7 @@ function compilePresentationsPrompt({
     .filter(Boolean)
     .join('\n');
 
-  const trimmedSource = sourceContent ? sourceContent.trim().slice(0, 12000) : '';
+  const trimmedSource = sourceContent ? sourceContent.trim() : '';
 
   if (isAr) {
     const langLabel =
@@ -303,7 +303,7 @@ function compileLecturesPrompt({
     .filter(Boolean)
     .join('\n');
 
-  const trimmedSource = sourceContent ? sourceContent.trim().slice(0, 12000) : '';
+  const trimmedSource = sourceContent ? sourceContent.trim() : '';
 
   if (isAr) {
     const langLabel =
@@ -417,11 +417,11 @@ export function compileSkillPrompt(params) {
     return compileLecturesPrompt(params);
   }
 
-  // For other workflows, enrich the existing prompt engine with sourceContent if handed off
+  // For other workflows, enrich the existing prompt engine with FULL sourceContent (no truncation)
   const enrichedIdea = sourceContent
     ? `${idea.trim() ? `${idea.trim()}\n\n` : ''}${
         outputLang === 'en' ? 'Reference Source Material:\n' : 'المادة المرجعية المرفقة للتحويل:\n'
-      }${sourceContent.trim().slice(0, 10000)}`
+      }${sourceContent.trim()}`
     : idea;
 
   return buildLegacyPrompt({

@@ -17,6 +17,7 @@ import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { parseInlineTokens, stripMarkdown } from './markdownParser';
 import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
+import { renderBackdropPngDataUrl } from '../skills/backdropRenderer';
 
 function hexNoHash(hex, fallback = '0B1B3B') {
   return (hex || fallback).replace('#', '').toUpperCase();
@@ -406,12 +407,18 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
   const borderHex = hexNoHash(c.border, 'CBD5E1');
   const accentSoftHex = hexNoHash(c.accentSoft, 'FDF7E7');
 
+  // Pre-render high-res scenic/heritage PNG backdrops (Islamic 8-point star, Pharaonic Pyramids, Pitch Glow, Blueprint...)
+  const [coverBgPng, contentBgPng] = await Promise.all([
+    renderBackdropPngDataUrl(theme, { isCover: true }),
+    renderBackdropPngDataUrl(theme, { isCover: false })
+  ]);
+
   slides.forEach((slideData, idx) => {
     const slide = pptx.addSlide();
     const layout = slideData.layout || (idx === 0 ? 'COVER' : 'BULLETS');
 
     if (layout === 'COVER' || (idx === 0 && slideData.isCover)) {
-      slide.background = { color: primaryHex };
+      slide.background = coverBgPng ? { data: coverBgPng } : { color: primaryHex };
 
       slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.14, fill: { color: accentHex } });
       slide.addShape(pptx.ShapeType.rect, { x: 0.6, y: 4.92, w: 8.8, h: 0.03, fill: { color: accentHex } });
@@ -469,7 +476,7 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
         rtlMode: isArabic
       });
     } else if (layout === 'CLOSING') {
-      slide.background = { color: primaryHex };
+      slide.background = coverBgPng ? { data: coverBgPng } : { color: primaryHex };
       slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.12, fill: { color: accentHex } });
 
       slide.addText(slideData.title, {
@@ -503,21 +510,42 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
 
       slide.addText(items, { x: 0.7, y: 1.75, w: 8.6, h: 3.0, valign: 'top', rtlMode: isArabic });
     } else {
-      slide.background = { color: bgHex };
+      slide.background = contentBgPng ? { data: contentBgPng } : { color: bgHex };
 
-      // Header band
-      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 1.1, fill: { color: primaryHex } });
-      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 1.1, w: 10, h: 0.06, fill: { color: accentHex } });
+      // Header band (subtle semi-transparent or inset so full heritage frame stays visible!)
+      const isHeritage =
+        theme.frameStyle === 'islamic-star' ||
+        theme.frameStyle === 'islamic-arabesque' ||
+        theme.frameStyle === 'pharaonic-papyrus' ||
+        theme.frameStyle === 'pharaonic-temple';
+      const isMinimal = theme.frameStyle === 'minimal-top';
+
+      if (!isMinimal) {
+        slide.addShape(pptx.ShapeType.rect, {
+          x: isHeritage ? 0.45 : 0,
+          y: isHeritage ? 0.36 : 0,
+          w: isHeritage ? 9.1 : 10,
+          h: 0.92,
+          fill: { color: primaryHex, transparency: isHeritage ? 8 : 0 }
+        });
+      }
+      slide.addShape(pptx.ShapeType.rect, {
+        x: isHeritage ? 0.45 : 0,
+        y: isHeritage ? 1.28 : 0.92,
+        w: isHeritage ? 9.1 : 10,
+        h: 0.05,
+        fill: { color: accentHex }
+      });
 
       slide.addText(slideData.title, {
         x: 0.65,
-        y: 0.2,
+        y: isHeritage ? 0.42 : 0.14,
         w: 8.7,
         h: 0.72,
         fontFace,
         fontSize: headingPreset.pptxPt,
         bold: true,
-        color: 'FFFFFF',
+        color: isMinimal ? primaryHex : 'FFFFFF',
         align: isArabic ? 'right' : 'left',
         valign: 'middle',
         rtlMode: isArabic
@@ -718,7 +746,7 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
           y: 1.48,
           w: 8.9,
           h: 3.52,
-          fill: { color: surfaceHex },
+          fill: { color: surfaceHex, transparency: 18 },
           line: { color: borderHex, pt: 1 }
         });
 

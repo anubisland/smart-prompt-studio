@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Copy, Check, Sparkles } from 'lucide-react';
 import { parseInlineTokens } from '../utils/markdownParser';
 import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
+import { buildBackdropSvg, svgToDataUri } from '../skills/backdropRenderer';
 
 function InlineRichText({ text, accentColor }) {
   const tokens = parseInlineTokens(text);
@@ -110,6 +111,25 @@ export default function StudioPreview({
   const activeSlide = slides[safeSlideIdx];
   const contentDir = parsed.isArabic ? 'rtl' : 'ltr';
 
+  const coverBackdropUrl = useMemo(
+    () => svgToDataUri(buildBackdropSvg(theme, { isCover: true, width: 1600, height: 900 })),
+    [theme]
+  );
+  const contentBackdropUrl = useMemo(
+    () => svgToDataUri(buildBackdropSvg(theme, { isCover: false, width: 1600, height: 900 })),
+    [theme]
+  );
+  const docBackdropUrl = useMemo(
+    () => svgToDataUri(buildBackdropSvg(theme, { isCover: false, width: 1200, height: 1500 })),
+    [theme]
+  );
+  const isHeritageFrame =
+    theme.frameStyle === 'islamic-star' ||
+    theme.frameStyle === 'islamic-arabesque' ||
+    theme.frameStyle === 'pharaonic-papyrus' ||
+    theme.frameStyle === 'pharaonic-temple';
+  const isMinimalHeader = theme.frameStyle === 'minimal-top';
+
   const themeVars = {
     '--t-primary': c.primary,
     '--t-secondary': c.secondary,
@@ -152,11 +172,12 @@ export default function StudioPreview({
             }`}
             style={{
               fontFamily,
-              background: isCover || isClosing
-                ? `linear-gradient(135deg, ${c.primary} 0%, ${c.secondary} 100%)`
-                : c.bg,
+              backgroundImage: `url("${isCover || isClosing ? coverBackdropUrl : contentBackdropUrl}")`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
               color: isDarkCanvas ? '#FFFFFF' : c.text,
-              borderColor: c.border
+              borderColor: c.border,
+              padding: isHeritageFrame ? '22px 26px' : '0'
             }}
           >
             {isCover ? (
@@ -191,10 +212,25 @@ export default function StudioPreview({
               <>
                 <div
                   className="slide-header-band"
-                  style={{
-                    background: isClosing ? 'rgba(0,0,0,0.22)' : c.primary,
-                    borderBottomColor: c.accent
-                  }}
+                  style={
+                    isMinimalHeader
+                      ? {
+                          background: 'transparent',
+                          color: c.primary,
+                          borderBottomColor: c.accent,
+                          paddingBottom: 12
+                        }
+                      : isHeritageFrame
+                        ? {
+                            background: isClosing ? 'rgba(0,0,0,0.28)' : `${c.primary}E6`,
+                            borderBottomColor: c.accent,
+                            borderRadius: 12
+                          }
+                        : {
+                            background: isClosing ? 'rgba(0,0,0,0.22)' : c.primary,
+                            borderBottomColor: c.accent
+                          }
+                  }
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                     <h2 style={{ fontSize: `calc(clamp(1.08rem, 2vw, 1.45rem) * ${headingPreset.cssScale})` }}>
@@ -404,17 +440,29 @@ export default function StudioPreview({
       style={{
         ...themeVars,
         fontFamily,
-        background: c.bg,
+        backgroundImage: `url("${docBackdropUrl}")`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'top center',
         borderColor: c.border,
-        color: c.text
+        color: c.text,
+        padding: isHeritageFrame ? '26px 28px' : '0'
       }}
     >
       <div
         className="doc-banner"
-        style={{
-          background: `linear-gradient(135deg, ${c.primary} 0%, ${c.secondary} 100%)`,
-          borderBottomColor: c.accent
-        }}
+        style={
+          isMinimalHeader
+            ? {
+                background: 'transparent',
+                color: c.primary,
+                borderBottomColor: c.accent
+              }
+            : {
+                background: `linear-gradient(135deg, ${c.primary}EB 0%, ${c.secondary}EB 100%)`,
+                borderBottomColor: c.accent,
+                borderRadius: isHeritageFrame ? 14 : 0
+              }
+        }
       >
         <div className="doc-banner-kicker" style={{ color: c.accent }}>
           <Sparkles size={15} />
