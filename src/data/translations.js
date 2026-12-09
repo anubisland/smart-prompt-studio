@@ -184,7 +184,7 @@ export const TRANSLATIONS = {
     exportTitle: 'Direct Professional Export',
     exportWord: 'Word (.docx)',
     exportPptx: 'PowerPoint (.pptx)',
-    exportGSlides: 'فتح في Slides / PowerPoint',
+    exportGSlides: 'Open in Slides / PPT',
     gSlidesToast: 'Presentation (.pptx) downloaded — open it from Downloads or Google Drive and choose "Open with Google Slides".',
     exportPdf: 'PDF Document',
     exportPng: 'High-Res Image',
