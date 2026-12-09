@@ -461,15 +461,20 @@ export default function StudioPreview({
                   </div>
                 ) : (
                   <div className="slide-body-list balanced-bullets">
-                    {activeSlide.bullets.map((bullet, i) => {
-                      const autoBoost = activeSlide.bullets.length <= 3 ? 3.5 : activeSlide.bullets.length === 4 ? 1.5 : 0;
-                      return (
+                    {(() => {
+                      const totalChars = activeSlide.bullets.reduce((acc, b) => acc + b.length, 0);
+                      const count = activeSlide.bullets.length;
+                      let autoDelta = 0;
+                      if (count <= 3 && totalChars < 240) autoDelta = 3.5;
+                      else if (count <= 4 && totalChars < 340) autoDelta = 1.5;
+                      else if (count >= 6 || totalChars > 520) autoDelta = -2;
+                      return activeSlide.bullets.map((bullet, i) => (
                         <div
                           className="slide-bullet"
                           key={i}
                           style={{
                             color: useLightText ? '#F1F5F9' : c.text,
-                            fontSize: `${bodyPreset.cssPx + autoBoost}px`
+                            fontSize: `${Math.max(12.5, bodyPreset.cssPx + autoDelta)}px`
                           }}
                         >
                           <span className="slide-diamond" style={{ color: c.accent }}>◆</span>
@@ -477,8 +482,8 @@ export default function StudioPreview({
                             <InlineRichText text={bullet} accentColor={c.accent} />
                           </span>
                         </div>
-                      );
-                    })}
+                      ));
+                    })()}
                   </div>
                 )}
               </>

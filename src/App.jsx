@@ -79,6 +79,8 @@ export default function App() {
   const [aiResponse, setAiResponse] = useState('');
   const [isCurrentSaved, setIsCurrentSaved] = useState(false);
   const [showRawEditor, setShowRawEditor] = useState(false);
+  const [showAppendBox, setShowAppendBox] = useState(false);
+  const [appendDraft, setAppendDraft] = useState('');
   const [sourceOriginTitle, setSourceOriginTitle] = useState('');
   const [viewMode, setViewMode] = useState('document');
   const [exportingType, setExportingType] = useState(null);
@@ -1090,6 +1092,14 @@ export default function App() {
                     )}
                     <button
                       type="button"
+                      className="btn btn-secondary"
+                      style={{ padding: '7px 12px', fontSize: '0.82rem' }}
+                      onClick={() => setShowAppendBox((v) => !v)}
+                    >
+                      {t.appendPartBtn}
+                    </button>
+                    <button
+                      type="button"
                       className="btn btn-ghost"
                       style={{ padding: '7px 12px', fontSize: '0.82rem' }}
                       onClick={() => setShowRawEditor((v) => !v)}
@@ -1111,6 +1121,45 @@ export default function App() {
                     </button>
                   </div>
                 </div>
+
+                {showAppendBox && (
+                  <div className="source-import-box" style={{ marginBottom: 14 }}>
+                    <label className="form-label" style={{ fontSize: '0.88rem' }}>
+                      {t.appendPartTitle}
+                    </label>
+                    <textarea
+                      className="studio-textarea"
+                      style={{ minHeight: 120, marginBottom: 10 }}
+                      value={appendDraft}
+                      onChange={(e) => setAppendDraft(e.target.value)}
+                      placeholder={t.pastePlaceholder}
+                    />
+                    <div className="toolbar-group">
+                      <button
+                        type="button"
+                        className="btn btn-gold"
+                        disabled={!appendDraft.trim()}
+                        onClick={() => {
+                          setAiResponse((prev) => `${prev.trim()}\n\n---\n\n${appendDraft.trim()}`);
+                          setAppendDraft('');
+                          setShowAppendBox(false);
+                          setIsCurrentSaved(false);
+                          showToast(t.appendPartSuccess);
+                        }}
+                      >
+                        <Check size={15} />
+                        {t.appendPartApply}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => setShowAppendBox(false)}
+                      >
+                        {t.close}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {showRawEditor && (
                   <textarea
