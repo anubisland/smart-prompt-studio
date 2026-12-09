@@ -449,28 +449,29 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
 
       slide.addText(`ANUBISLAND • ${workflowTitle}`, {
         x: 0.9,
-        y: 0.9,
+        y: 1.05,
         w: 8.2,
         h: 0.45,
         fontFace,
         fontSize: 13,
         bold: true,
         color: useLightCoverText ? accentHex : hexNoHash(c.secondary, '17356E'),
-        align: isArabic ? 'right' : 'left',
+        align: 'center',
         rtlMode: isArabic
       });
 
       slide.addText(slideData.title, {
         x: 0.9,
-        y: 1.55,
+        y: 1.65,
         w: 8.2,
-        h: 1.75,
+        h: 1.65,
         fontFace,
         fontSize: headingPreset.pptxPt + 8,
         bold: true,
         color: useLightCoverText ? 'FFFFFF' : primaryHex,
-        align: isArabic ? 'right' : 'left',
+        align: 'center',
         valign: 'middle',
+        fit: 'shrink',
         rtlMode: isArabic
       });
 
@@ -483,20 +484,22 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           fontFace,
           fontSize: bodyPreset.pptxPt + 1,
           color: useLightCoverText ? 'E2E8F0' : mutedHex,
-          align: isArabic ? 'right' : 'left',
+          align: 'center',
+          valign: 'middle',
+          fit: 'shrink',
           rtlMode: isArabic
         });
       }
 
       slide.addText('Smart Prompt Bridge | جسر البرومبت الذكي', {
         x: 0.9,
-        y: 4.7,
+        y: 4.55,
         w: 8.2,
         h: 0.35,
         fontFace,
         fontSize: 11,
         color: useLightCoverText ? 'CBD5E1' : mutedHex,
-        align: isArabic ? 'right' : 'left',
+        align: 'center',
         rtlMode: isArabic
       });
     } else if (layout === 'CLOSING') {
@@ -774,7 +777,11 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         });
 
         const bulletAlign =
-          designConfig?.slideAlign === 'center' ? 'center' : isArabic ? 'right' : 'left';
+          (designConfig?.slideAlign || 'center') === 'center'
+            ? 'center'
+            : isArabic
+              ? 'right'
+              : 'left';
         const bulletObjects = itemsList.map((b) => ({
           text: b,
           options: {

@@ -1765,11 +1765,31 @@ html[dir='rtl'] .model-card:hover {
 }
 
 .balanced-bullets {
-  max-width: 84%;
+  max-width: 88%;
   width: 100%;
-  margin: 0 auto;
+  margin: auto;
   padding: 12px 18px !important;
   gap: 16px !important;
+  justify-content: center;
+}
+
+.balanced-bullets.is-centered {
+  align-items: center;
+  text-align: center;
+}
+
+.balanced-bullets.is-centered .slide-bullet {
+  justify-content: center;
+  text-align: center;
+}
+
+.slide-kpi-grid,
+.slide-two-col,
+.slide-timeline-grid,
+.slide-table-stage,
+.slide-quote-stage {
+  margin: auto 0;
+  align-content: center;
   justify-content: center;
 }
 

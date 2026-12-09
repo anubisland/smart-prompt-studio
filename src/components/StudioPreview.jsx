@@ -470,12 +470,9 @@ export default function StudioPreview({
                   </div>
                 ) : (
                   <div
-                    className="slide-body-list balanced-bullets"
-                    style={
-                      designConfig?.slideAlign === 'center'
-                        ? { alignItems: 'center', textAlign: 'center' }
-                        : undefined
-                    }
+                    className={`slide-body-list balanced-bullets ${
+                      (designConfig?.slideAlign || 'center') === 'center' ? 'is-centered' : ''
+                    }`}
                   >
                     {(() => {
                       const totalChars = activeSlide.bullets.reduce((acc, b) => acc + b.length, 0);
@@ -693,17 +690,17 @@ export default function StudioPreview({
                       <div className="options-wrap">
                         <button
                           type="button"
-                          className={`option-pill small ${(designConfig?.slideAlign || 'start') === 'start' ? 'selected' : ''}`}
-                          onClick={() => onChangeDesign({ ...designConfig, slideAlign: 'start' })}
+                          className={`option-pill small ${(designConfig?.slideAlign || 'center') === 'center' ? 'selected' : ''}`}
+                          onClick={() => onChangeDesign({ ...designConfig, slideAlign: 'center' })}
                         >
-                          {uiLang === 'ar' ? 'يمين (قياسي)' : 'Start (Default)'}
+                          {uiLang === 'ar' ? 'توسيط (افتراضي)' : 'Centered (Default)'}
                         </button>
                         <button
                           type="button"
-                          className={`option-pill small ${designConfig?.slideAlign === 'center' ? 'selected' : ''}`}
-                          onClick={() => onChangeDesign({ ...designConfig, slideAlign: 'center' })}
+                          className={`option-pill small ${designConfig?.slideAlign === 'start' ? 'selected' : ''}`}
+                          onClick={() => onChangeDesign({ ...designConfig, slideAlign: 'start' })}
                         >
-                          {uiLang === 'ar' ? 'توسيط' : 'Centered'}
+                          {uiLang === 'ar' ? 'يمين' : 'Start'}
                         </button>
                       </div>
                     </div>

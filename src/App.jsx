@@ -71,7 +71,8 @@ export default function App() {
     themeId: 'royal-navy-gold',
     font: 'Cairo',
     headingSize: 'lg',
-    bodySize: 'md'
+    bodySize: 'md',
+    slideAlign: 'center'
   });
   const [outputLang, setOutputLang] = useState('ar');
   const [selectedModelId, setSelectedModelId] = useState('chatgpt');
