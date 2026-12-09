@@ -1,5 +1,15 @@
-import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Copy, Check, Edit3, Sparkles } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Check,
+  Edit3,
+  Maximize2,
+  Minimize2,
+  MessageSquareText,
+  Sparkles
+} from 'lucide-react';
 import { parseInlineTokens } from '../utils/markdownParser';
 import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
 
@@ -44,6 +54,10 @@ export default function StudioPreview({
   const [copiedCodeIdx, setCopiedCodeIdx] = useState(null);
   const [editingSlide, setEditingSlide] = useState(false);
   const [slideDraft, setSlideDraft] = useState('');
+  const [isPresenting, setIsPresenting] = useState(false);
+  const [showPresentNotes, setShowPresentNotes] = useState(false);
+  const presentOverlayRef = useRef(null);
+  const touchStartXRef = useRef(null);
 
   const theme = getThemeById(designConfig?.themeId);
   const c = theme.colors;
@@ -57,6 +71,64 @@ export default function StudioPreview({
   const activeSlide = slides[safeSlideIdx];
   const contentDir = parsed.isArabic ? 'rtl' : 'ltr';
   const hasArtwork = Boolean(theme.backdropImage);
+
+  // Keyboard navigation in Fullscreen Present Mode
+  useEffect(() => {
+    if (!isPresenting) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsPresenting(false);
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      } else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault();
+        setSlideIdx((prev) =>
+          contentDir === 'rtl' ? Math.max(0, prev - 1) : Math.min(slides.length - 1, prev + 1)
+        );
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        setSlideIdx((prev) =>
+          contentDir === 'rtl' ? Math.min(slides.length - 1, prev + 1) : Math.max(0, prev - 1)
+        );
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isPresenting, slides.length, contentDir]);
+
+  const enterPresentMode = () => {
+    setEditingSlide(false);
+    setIsPresenting(true);
+    setTimeout(() => {
+      if (presentOverlayRef.current?.requestFullscreen) {
+        presentOverlayRef.current.requestFullscreen().catch(() => {});
+      }
+    }, 50);
+  };
+
+  const exitPresentMode = () => {
+    setIsPresenting(false);
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  const handleTouchStart = (e) => {
+    touchStartXRef.current = e.touches?.[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartXRef.current === null) return;
+    const endX = e.changedTouches?.[0]?.clientX ?? touchStartXRef.current;
+    const diff = endX - touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (Math.abs(diff) < 45) return;
+    const goNext = contentDir === 'rtl' ? diff > 0 : diff < 0;
+    if (goNext) {
+      setSlideIdx((prev) => Math.min(slides.length - 1, prev + 1));
+    } else {
+      setSlideIdx((prev) => Math.max(0, prev - 1));
+    }
+  };
 
   const themeVars = {
     '--t-primary': c.primary,
@@ -113,25 +185,23 @@ export default function StudioPreview({
     // When using a real light artwork backdrop, keep text dark & legible on cover/closing too!
     const useLightText = theme.isDarkSlide || (!hasArtwork && (isCover || isClosing));
 
-    return (
-      <div className="preview-stage" style={themeVars}>
-        <div className="slides-stage">
-          <div
-            ref={previewRef}
-            dir={contentDir}
-            className={`slide-frame ${hasArtwork ? 'slide-artwork-frame' : ''} ${
-              isCover ? 'cover' : 'content'
-            }`}
-            style={{
-              fontFamily,
-              backgroundImage: hasArtwork ? `url("${theme.backdropImage}")` : 'none',
-              backgroundColor: !hasArtwork && (isCover || isClosing) ? c.primary : c.bg,
-              backgroundSize: '100% 100%',
-              backgroundPosition: 'center',
-              color: useLightText ? '#FFFFFF' : c.text,
-              borderColor: c.border
-            }}
-          >
+    const slideCardElement = (
+      <div
+        ref={!isPresenting ? previewRef : undefined}
+        dir={contentDir}
+        className={`slide-frame ${hasArtwork ? 'slide-artwork-frame' : ''} ${
+          isCover ? 'cover' : 'content'
+        }`}
+        style={{
+          fontFamily,
+          backgroundImage: hasArtwork ? `url("${theme.backdropImage}")` : 'none',
+          backgroundColor: !hasArtwork && (isCover || isClosing) ? c.primary : c.bg,
+          backgroundSize: '100% 100%',
+          backgroundPosition: 'center',
+          color: useLightText ? '#FFFFFF' : c.text,
+          borderColor: c.border
+        }}
+      >
             {isCover ? (
               <div className="slide-cover-inner">
                 <div
@@ -367,24 +437,42 @@ export default function StudioPreview({
               </>
             )}
           </div>
+    );
+
+    return (
+      <div className="preview-stage" style={themeVars}>
+        <div className="slides-stage">
+          {slideCardElement}
 
           <div className="slide-nav">
             <button
               type="button"
               className="btn btn-secondary"
               disabled={safeSlideIdx === 0}
-              onClick={() => setSlideIdx((prev) => Math.max(0, prev - 1))}
+              onClick={() => {
+                setEditingSlide(false);
+                setSlideIdx((prev) => Math.max(0, prev - 1));
+              }}
             >
               {uiLang === 'ar' ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
               {t.back}
             </button>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
               <span style={{ fontWeight: 800, color: '#0b1b3b', fontSize: '0.9rem' }}>
                 {t.slideOf
                   .replace('{current}', String(safeSlideIdx + 1))
                   .replace('{total}', String(slides.length))}
               </span>
+              <button
+                type="button"
+                className="btn btn-gold"
+                style={{ padding: '7px 14px', fontSize: '0.82rem' }}
+                onClick={enterPresentMode}
+              >
+                <Maximize2 size={14} />
+                {uiLang === 'ar' ? 'عرض بملء الشاشة' : 'Present Fullscreen'}
+              </button>
               {onUpdateRawText && (
                 <button
                   type="button"
@@ -411,6 +499,67 @@ export default function StudioPreview({
               {uiLang === 'ar' ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
             </button>
           </div>
+
+          {/* FULLSCREEN PRESENTATION OVERLAY */}
+          {isPresenting && (
+            <div
+              ref={presentOverlayRef}
+              className="present-fullscreen-overlay"
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+            >
+              <div className="present-stage-wrap">{slideCardElement}</div>
+
+              {showPresentNotes && activeSlide.notes && (
+                <div className="present-notes-bar" dir={contentDir}>
+                  <strong>{t.speakerNotes}: </strong>
+                  {activeSlide.notes}
+                </div>
+              )}
+
+              <div className="present-controls-dock">
+                <button
+                  type="button"
+                  className="header-btn"
+                  disabled={safeSlideIdx === 0}
+                  onClick={() => setSlideIdx((prev) => Math.max(0, prev - 1))}
+                >
+                  {uiLang === 'ar' ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+                  {t.back}
+                </button>
+
+                <span style={{ color: '#f7ebc2', fontWeight: 800, fontSize: '0.9rem' }}>
+                  {safeSlideIdx + 1} / {slides.length}
+                </span>
+
+                <button
+                  type="button"
+                  className="header-btn"
+                  disabled={safeSlideIdx >= slides.length - 1}
+                  onClick={() => setSlideIdx((prev) => Math.min(slides.length - 1, prev + 1))}
+                >
+                  {t.next}
+                  {uiLang === 'ar' ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
+                </button>
+
+                {activeSlide.notes && (
+                  <button
+                    type="button"
+                    className={`header-btn ${showPresentNotes ? 'header-btn-gold' : ''}`}
+                    onClick={() => setShowPresentNotes((v) => !v)}
+                  >
+                    <MessageSquareText size={15} />
+                    {t.speakerNotes}
+                  </button>
+                )}
+
+                <button type="button" className="header-btn header-btn-gold" onClick={exitPresentMode}>
+                  <Minimize2 size={15} />
+                  {uiLang === 'ar' ? 'خروج' : 'Exit'}
+                </button>
+              </div>
+            </div>
+          )}
 
           {editingSlide && (
             <div className="slide-notes-box" style={{ marginTop: 12 }}>

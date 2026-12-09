@@ -2361,6 +2361,57 @@ html[dir='rtl'] .model-card:hover {
   flex-wrap: wrap;
 }
 
+/* ==================== FULLSCREEN PRESENTATION MODE ==================== */
+.present-fullscreen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: #050a14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  gap: 14px;
+}
+
+.present-stage-wrap {
+  width: min(1240px, 96vw);
+  max-height: 82vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.present-stage-wrap .slide-frame {
+  width: 100%;
+  max-height: 80vh;
+}
+
+.present-notes-bar {
+  width: min(1000px, 94vw);
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: #e2e8f0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.present-controls-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: rgba(11, 27, 59, 0.86);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  backdrop-filter: blur(8px);
+}
+
 @media (max-width: 760px) {
   .luxury-header {
     border-radius: 0 0 24px 24px;
