@@ -60,6 +60,86 @@ export const THEMES = [
       border: '#C9A23F'
     }
   },
+  {
+    id: 'modern-swiss-cobalt',
+    frameStyle: 'artwork',
+    category: 'modern',
+    isDarkSlide: false,
+    backdropImage: './assets/backdrops/bg-modern-swiss.jpg',
+    name: { ar: 'سويسري معماري عصري', en: 'Swiss Architectural Minimal' },
+    desc: { ar: 'طبقات ورق معماري 3D وأزرق كوبالت عصري نظيف', en: '3D architectural layered white & royal cobalt blue' },
+    colors: {
+      primary: '#1E3A8A',
+      secondary: '#2563EB',
+      accent: '#0EA5E9',
+      accentSoft: 'rgba(239, 246, 255, 0.9)',
+      bg: '#FFFFFF',
+      surface: 'rgba(255, 255, 255, 0.88)',
+      text: '#0F172A',
+      muted: '#475569',
+      border: '#93C5FD'
+    }
+  },
+  {
+    id: 'modern-blueprint-glass',
+    frameStyle: 'artwork',
+    category: 'modern',
+    isDarkSlide: false,
+    backdropImage: './assets/backdrops/bg-modern-blueprint.jpg',
+    name: { ar: 'تقني زجاجي هندسي', en: 'Tech Glass Blueprint' },
+    desc: { ar: 'ألواح زجاجية سيان وكحلي لمخططات التطبيقات والتقنية', en: 'Frosted cyan & navy glass panels for tech decks' },
+    colors: {
+      primary: '#0F3D6E',
+      secondary: '#1B5A9E',
+      accent: '#06B6D4',
+      accentSoft: 'rgba(236, 254, 255, 0.9)',
+      bg: '#FFFFFF',
+      surface: 'rgba(255, 255, 255, 0.88)',
+      text: '#0B2239',
+      muted: '#3E5C76',
+      border: '#67E8F9'
+    }
+  },
+  {
+    id: 'modern-cyber-dark',
+    frameStyle: 'artwork',
+    category: 'modern',
+    isDarkSlide: true,
+    backdropImage: './assets/backdrops/bg-modern-cyber-dark.jpg',
+    name: { ar: 'تقني داكن للذكاء الاصطناعي', en: 'Cyber AI Sapphire Dark' },
+    desc: { ar: 'كحلي فضائي داكن وأشعة سماوية وبنفسجية لعروض التقنية', en: 'Midnight indigo with glowing cyan & violet accents' },
+    colors: {
+      primary: '#091124',
+      secondary: '#132042',
+      accent: '#38BDF8',
+      accentSoft: 'rgba(20, 35, 68, 0.84)',
+      bg: '#0C152B',
+      surface: 'rgba(18, 30, 58, 0.82)',
+      text: '#F8FAFC',
+      muted: '#CBD5E1',
+      border: '#38BDF8'
+    }
+  },
+  {
+    id: 'modern-creative-silk',
+    frameStyle: 'artwork',
+    category: 'modern',
+    isDarkSlide: false,
+    backdropImage: './assets/backdrops/bg-modern-creative-silk.jpg',
+    name: { ar: 'إبداعي حريري مرجاني', en: 'Creative 3D Coral Silk' },
+    desc: { ar: 'أشرطة حريرية 3D بالمرجاني واللافندر والذهبي لصناعة المحتوى', en: '3D satin silk ribbons in coral, lavender & gold' },
+    colors: {
+      primary: '#881337',
+      secondary: '#BE185D',
+      accent: '#E11D48',
+      accentSoft: 'rgba(255, 241, 242, 0.9)',
+      bg: '#FFFFFF',
+      surface: 'rgba(255, 255, 255, 0.88)',
+      text: '#1F1218',
+      muted: '#6B4856',
+      border: '#FDA4AF'
+    }
+  },
 
   /* ==================== CLASSIC & ACADEMIC (REAL ARTWORK) ==================== */
   {
@@ -120,6 +200,46 @@ export const THEMES = [
       text: '#1E293B',
       muted: '#475569',
       border: '#93C5FD'
+    }
+  },
+  {
+    id: 'classic-artdeco-gold',
+    frameStyle: 'artwork',
+    category: 'classic',
+    isDarkSlide: false,
+    backdropImage: './assets/backdrops/bg-classic-artdeco.jpg',
+    name: { ar: 'آرت ديكو الذهبي (Gatsby)', en: 'Art Deco Gatsby Gold' },
+    desc: { ar: 'إطار هندسي كلاسيكي بالأسود والذهبي للمؤتمرات والاحتفالات', en: '1920s geometric sunburst gold & black double frame' },
+    colors: {
+      primary: '#1C1917',
+      secondary: '#44403C',
+      accent: '#C9972C',
+      accentSoft: 'rgba(254, 249, 235, 0.9)',
+      bg: '#FFFDF7',
+      surface: 'rgba(255, 253, 247, 0.86)',
+      text: '#1C1917',
+      muted: '#57534E',
+      border: '#D4A843'
+    }
+  },
+  {
+    id: 'classic-rose-gold',
+    frameStyle: 'artwork',
+    category: 'classic',
+    isDarkSlide: false,
+    backdropImage: './assets/backdrops/bg-classic-rose-gold.jpg',
+    name: { ar: 'كلاسيكي وردي وذهب شامبانيا', en: 'Vintage Rose & Champagne' },
+    desc: { ar: 'زخارف كلاسيكية رقيقة بالوردي الهادئ والذهبي للشهادات', en: 'Delicate dusty-rose & champagne-gold filigree frame' },
+    colors: {
+      primary: '#7F2B47',
+      secondary: '#9F3B5C',
+      accent: '#C99756',
+      accentSoft: 'rgba(253, 244, 247, 0.9)',
+      bg: '#FFFFFF',
+      surface: 'rgba(255, 255, 255, 0.88)',
+      text: '#2B161E',
+      muted: '#6E4C58',
+      border: '#E2B4C2'
     }
   },
 
@@ -204,6 +324,66 @@ export const THEMES = [
       border: '#D9AF62'
     }
   },
+  {
+    id: 'islamic-mamluk',
+    frameStyle: 'artwork',
+    category: 'islamic',
+    isDarkSlide: false,
+    backdropImage: './assets/backdrops/bg-islamic-mamluk.jpg',
+    name: { ar: 'مملوكي قاهري (تذهيب مملوكي)', en: 'Mamluk Cairo Gilded' },
+    desc: { ar: 'زخرفة مملوكية بالذهب العتيق والكحلي والفيروزي على ورق كريمي', en: 'Mamluk geometric antique gold, navy & turquoise' },
+    colors: {
+      primary: '#152C52',
+      secondary: '#1F4278',
+      accent: '#C8962C',
+      accentSoft: 'rgba(250, 244, 232, 0.9)',
+      bg: '#FFFDF7',
+      surface: 'rgba(255, 253, 247, 0.86)',
+      text: '#192231',
+      muted: '#4E5D75',
+      border: '#D4A53C'
+    }
+  },
+  {
+    id: 'islamic-fatimid',
+    frameStyle: 'artwork',
+    category: 'islamic',
+    isDarkSlide: false,
+    backdropImage: './assets/backdrops/bg-islamic-fatimid.jpg',
+    name: { ar: 'فاطمي أزهر (نباتي مذهّب)', en: 'Fatimid Al-Azhar Filigree' },
+    desc: { ar: 'زخارف فاطمية نباتية بالفيروزي والذهبي والفضي على لؤلؤي', en: 'Fatimid floral turquoise, gold & silver-ivory frame' },
+    colors: {
+      primary: '#0F5257',
+      secondary: '#17727A',
+      accent: '#C99B38',
+      accentSoft: 'rgba(240, 250, 250, 0.9)',
+      bg: '#FFFFFF',
+      surface: 'rgba(255, 255, 255, 0.88)',
+      text: '#10292B',
+      muted: '#47686B',
+      border: '#C9A24B'
+    }
+  },
+  {
+    id: 'islamic-moroccan',
+    frameStyle: 'artwork',
+    category: 'islamic',
+    isDarkSlide: false,
+    backdropImage: './assets/backdrops/bg-islamic-moroccan.jpg',
+    name: { ar: 'مغربي زلّيج فاسي', en: 'Moroccan Fez Zellige' },
+    desc: { ar: 'فسيفساء زلّيج مغربي أصيل بالكوبالت والزمردي والذهبي', en: 'Handcrafted Fez Zellige mosaic in cobalt & emerald' },
+    colors: {
+      primary: '#123B7A',
+      secondary: '#0E6B53',
+      accent: '#C9962E',
+      accentSoft: 'rgba(242, 248, 255, 0.9)',
+      bg: '#FFFDF9',
+      surface: 'rgba(255, 253, 249, 0.86)',
+      text: '#122238',
+      muted: '#4B5E78',
+      border: '#C99A3B'
+    }
+  },
 
   /* ==================== PHARAONIC / ANCIENT EGYPTIAN (3 REAL ARTWORK) ==================== */
   {
@@ -266,6 +446,46 @@ export const THEMES = [
       border: '#C99326'
     }
   },
+  {
+    id: 'pharaonic-abusimbel',
+    frameStyle: 'artwork',
+    category: 'pharaonic',
+    isDarkSlide: false,
+    backdropImage: './assets/backdrops/bg-pharaonic-abusimbel.jpg',
+    name: { ar: 'أبو سمبل ومعبد النيل', en: 'Abu Simbel & Nile Sunset' },
+    desc: { ar: 'مشهد فني ناعم لمعبد أبو سمبل والنيل بإطار فرعوني مذهّب', en: 'Sunlit sandstone with Abu Simbel & calm Nile horizon' },
+    colors: {
+      primary: '#18365E',
+      secondary: '#244E82',
+      accent: '#C68F22',
+      accentSoft: 'rgba(250, 243, 226, 0.88)',
+      bg: '#FCF7EA',
+      surface: 'rgba(252, 247, 234, 0.84)',
+      text: '#1F1B13',
+      muted: '#5D5340',
+      border: '#CE9B32'
+    }
+  },
+  {
+    id: 'pharaonic-tutankhamun',
+    frameStyle: 'artwork',
+    category: 'pharaonic',
+    isDarkSlide: true,
+    backdropImage: './assets/backdrops/bg-pharaonic-tutankhamun.jpg',
+    name: { ar: 'توت عنخ آمون الملكي (أسود وذهبي)', en: 'Royal Tutankhamun Gold' },
+    desc: { ar: 'أبنوس ملكي داكن وتطعيم ذهب فرعوني ولازوردي وعقيق أحمر', en: 'Matte ebony-navy with gold, lapis & carnelian inlay' },
+    colors: {
+      primary: '#090D18',
+      secondary: '#131C33',
+      accent: '#F2BE3E',
+      accentSoft: 'rgba(20, 28, 48, 0.84)',
+      bg: '#0C1222',
+      surface: 'rgba(18, 25, 44, 0.82)',
+      text: '#FDF8EC',
+      muted: '#D4DCEB',
+      border: '#E8B838'
+    }
+  },
 
   /* ==================== CLEAN MINIMAL ATS (FOR PURE FORMAL CVs) ==================== */
   {
@@ -310,10 +530,13 @@ export const WORKFLOW_RECOMMENDED_THEMES = {
   presentations: [
     'royal-navy-gold',
     'pitch-obsidian-gold',
-    'finance-forest-gold',
+    'modern-swiss-cobalt',
+    'modern-cyber-dark',
+    'classic-artdeco-gold',
     'islamic-umayyad',
+    'islamic-mamluk',
     'pharaonic-papyrus-gold',
-    'pharaonic-lapis-temple'
+    'pharaonic-tutankhamun'
   ],
   content: [
     'pitch-obsidian-gold',
