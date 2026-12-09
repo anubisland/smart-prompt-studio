@@ -80,6 +80,7 @@ export default function App() {
   const [aiResponse, setAiResponse] = useState('');
   const [isCurrentSaved, setIsCurrentSaved] = useState(false);
   const [showRawEditor, setShowRawEditor] = useState(false);
+  const [showDesignPanel, setShowDesignPanel] = useState(false);
   const [showAppendBox, setShowAppendBox] = useState(false);
   const [appendDraft, setAppendDraft] = useState('');
   const [sourceOriginTitle, setSourceOriginTitle] = useState('');
@@ -326,6 +327,13 @@ export default function App() {
 
   const parsedDoc = useMemo(() => parseMarkdownDocument(aiResponse), [aiResponse]);
   const parsedSlides = useMemo(() => parseSlidesFromMarkdown(aiResponse), [aiResponse]);
+  const hasNextPartCue = useMemo(() => {
+    if (!aiResponse.trim()) return false;
+    const tail = aiResponse.trim().slice(-600);
+    return /(نهاية الجزء|الجزء الثاني|الجزء الثالث|الجزء التالي|أكمل الجزء|لمتابعة التلخيص|يتبع في الجزء|End of Part|Continue to Part|Part 2|next part)/i.test(
+      tail
+    );
+  }, [aiResponse]);
 
   const handleExport = async (type) => {
     if (!aiResponse.trim()) return;
@@ -1087,9 +1095,9 @@ export default function App() {
                       type="button"
                       className="btn btn-secondary"
                       style={{ padding: '7px 12px', fontSize: '0.82rem' }}
-                      onClick={() => setShowAppendBox((v) => !v)}
+                      onClick={() => setShowDesignPanel((v) => !v)}
                     >
-                      {t.appendPartBtn}
+                      {showDesignPanel ? t.hideDesignBtn : t.toggleDesignBtn}
                     </button>
                     <button
                       type="button"
@@ -1114,6 +1122,39 @@ export default function App() {
                     </button>
                   </div>
                 </div>
+
+                {/* SMART CONTINUATION BANNER — ONLY SHOWN WHEN AI INDICATES A NEXT PART */}
+                {hasNextPartCue && (
+                  <div className="origin-breadcrumb-bar" style={{ justifyContent: 'space-between', flexWrap: 'wrap', background: '#eff6ff', borderColor: '#93c5fd', color: '#1e3a8a' }}>
+                    <span>{t.continuationNotice}</span>
+                    <div className="toolbar-group">
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(t.copyContinuePromptText);
+                            showToast(t.copyContinueToast);
+                          } catch {
+                            showToast(t.clipboardDenied);
+                          }
+                        }}
+                      >
+                        <Copy size={14} />
+                        {t.copyContinuePromptBtn}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-gold"
+                        style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                        onClick={() => setShowAppendBox((v) => !v)}
+                      >
+                        {t.appendPartBtn}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {showAppendBox && (
                   <div className="source-import-box" style={{ marginBottom: 14 }}>
@@ -1167,17 +1208,19 @@ export default function App() {
                   />
                 )}
 
-                {/* LIVE DESIGN THEME & TYPOGRAPHY SWITCHER */}
-                <div style={{ marginTop: 14 }}>
-                  <DesignStudioBar
-                    workflowId={selectedWorkflow.id}
-                    designConfig={designConfig}
-                    onChange={setDesignConfig}
-                    lang={lang}
-                    t={t}
-                    compact
-                  />
-                </div>
+                {/* LIVE DESIGN THEME & TYPOGRAPHY SWITCHER (ON DEMAND — COLLAPSED BY DEFAULT) */}
+                {showDesignPanel && (
+                  <div style={{ marginTop: 14 }}>
+                    <DesignStudioBar
+                      workflowId={selectedWorkflow.id}
+                      designConfig={designConfig}
+                      onChange={setDesignConfig}
+                      lang={lang}
+                      t={t}
+                      compact
+                    />
+                  </div>
+                )}
 
                 {/* VIEW MODE + DIRECT EXPORTS BAR */}
                 <div className="studio-controls-bar">
