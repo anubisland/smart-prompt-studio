@@ -144,6 +144,126 @@ export const SKILL_EXTRA_FIELDS = {
         en: 'e.g. Core principles, key examples, comparison tables, practical applications...'
       }
     }
+  ],
+  business: [
+    {
+      id: 'capitalBudget',
+      label: {
+        ar: 'رأس المال التقديري أو الموارد المتاحة والعملة (اختياري)',
+        en: 'Estimated budget, currency & available resources (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: 50,000 دولار أو 150,000 ريال، فريق مؤسس من 3 أشخاص...',
+        en: 'e.g. $50,000 seed budget, founding team of 3...'
+      }
+    },
+    {
+      id: 'competitiveEdge',
+      label: {
+        ar: 'المنافسون أو الميزة التنافسية التي تميّز مشروعك (اختياري)',
+        en: 'Key competitors or your unique competitive advantage (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: توصيل أسرع، سعر اشتراك مرن، جودة محلية فاخرة...',
+        en: 'e.g. Faster turnaround, flexible subscription pricing, localized quality...'
+      }
+    }
+  ],
+  documents: [
+    {
+      id: 'recipientRole',
+      label: {
+        ar: 'الجهة المرسَل إليها أو المسمى الوظيفي المستهدف (اختياري)',
+        en: 'Recipient organization or target job title (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: مدير الشراكات / وظيفة مدير مشاريع تقنية أول...',
+        en: 'e.g. Director of Partnerships / Senior Technical Project Manager...'
+      }
+    },
+    {
+      id: 'keyAchievements',
+      label: {
+        ar: 'بيانات رسمية أو إنجازات وأرقام تريد إبرازها (اختياري)',
+        en: 'Key facts, achievements, or metrics to include (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: خبرة 7 سنوات، قيادة فريق 12 شخصاً، رفع المبيعات 35%...',
+        en: 'e.g. 7 years experience, led team of 12, grew revenue by 35%...'
+      }
+    }
+  ],
+  apps: [
+    {
+      id: 'coreScreens',
+      label: {
+        ar: 'الميزات أو الشاشات الأساسية التي تتخيلها (اختياري)',
+        en: 'Core screens or must-have features you envision (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: لوحة متابعة يومية، نظام تنبيهات، تصدير تقارير PDF...',
+        en: 'e.g. Daily dashboard, smart notifications, PDF export...'
+      }
+    },
+    {
+      id: 'techConstraints',
+      label: {
+        ar: 'قيود تقنية أو تفضيلات خاصة (اختياري)',
+        en: 'Technical preferences or constraints (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: يعمل بدون إنترنت PWA، مجاني بدون سيرفر، عربي RTL + إنجليزي...',
+        en: 'e.g. Offline-first PWA, zero backend cost, bilingual RTL + LTR...'
+      }
+    }
+  ],
+  design: [
+    {
+      id: 'brandPalette',
+      label: {
+        ar: 'الألوان المفضلة أو الهوية البصرية (اختياري)',
+        en: 'Preferred colors or brand palette (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: كحلي ملكي #0B1B3B مع ذهبي مصقول #D4AF37 وخلفية فاتحة...',
+        en: 'e.g. Royal navy #0B1B3B, brushed gold #D4AF37, soft pastel backdrop...'
+      }
+    },
+    {
+      id: 'designRules',
+      label: {
+        ar: 'عناصر مطلوبة أو ممنوعة داخل التصميم (اختياري)',
+        en: 'Must-include elements or things to avoid (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: بدون أي نصوص داخل الأيقونة، إضاءة استوديو ناعمة، طابع 3D فخم...',
+        en: 'e.g. Strictly NO text inside icon, soft studio glow, luxury 3D clay...'
+      }
+    }
+  ],
+  content: [
+    {
+      id: 'targetPain',
+      label: {
+        ar: 'الجمهور المستهدف وأهم مشكلة يعاني منها (اختياري)',
+        en: 'Target audience & their core pain point (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: معلمون ومدربون يضيعون ساعات طويلة في تنسيق العروض...',
+        en: 'e.g. Educators spending hours formatting slides manually...'
+      }
+    },
+    {
+      id: 'specificOffer',
+      label: {
+        ar: 'اسم المنتج/الرابط أو الرسالة الختامية المحددة (اختياري)',
+        en: 'Specific product, link, or offer to highlight (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: تطبيق جسر البرومبت الذكي المجاني من Anubisland...',
+        en: 'e.g. Free Smart Prompt Bridge PWA by Anubisland...'
+      }
+    }
   ]
 };
 
@@ -552,20 +672,416 @@ ${tuning}
 Start directly with \`#\` with zero conversational filler.`.trim();
 }
 
+function compileBusinessPrompt({
+  workflow,
+  idea,
+  sourceContent,
+  answers,
+  extraValues,
+  theme,
+  outputLang,
+  uiLang,
+  modelId
+}) {
+  const isAr = outputLang === 'ar' || (outputLang === 'both' && uiLang === 'ar');
+  const analysis = sourceContent ? analyzeSourceContent(sourceContent) : null;
+  const themeName = theme ? theme.name[isAr ? 'ar' : 'en'] : '';
+  const tuning = getModelTuningNote(modelId, isAr);
+  const trimmedSource = sourceContent ? sourceContent.trim() : '';
+
+  const answersSummary = workflow.questions
+    .map((q) => (answers[q.id] ? `- ${isAr ? q.label.ar : q.label.en}: ${answers[q.id]}` : null))
+    .filter(Boolean)
+    .join('\n');
+
+  if (isAr) {
+    const langLabel =
+      outputLang === 'ar'
+        ? 'العربية التنفيذية والمالية الاحترافية'
+        : outputLang === 'en'
+          ? 'Executive Business English'
+          : 'ثنائي اللغة (العربية + الإنجليزية)';
+
+    return `أنت مستشار استراتيجي ومحلل دراسات جدوى مالية وتسويقية (Senior Strategy & Feasibility Consultant بمستوى McKinsey / BCG).
+
+فكرة المشروع أو المبادرة:
+${idea.trim() || analysis?.firstTitle || 'إعداد دراسة جدوى وخطة عمل من المادة المرفقة'}
+${trimmedSource ? `\nالمادة المرجعية المرفقة:\n<<<SOURCE_CONTENT\n${trimmedSource}\nSOURCE_CONTENT>>>\n` : ''}
+محددات الخطة:
+${answersSummary}
+- القالب البصري: ${themeName}
+- لغة المخرج: ${langLabel}
+${extraValues?.capitalBudget ? `- رأس المال / الموارد المتاحة: ${extraValues.capitalBudget}` : ''}
+${extraValues?.competitiveEdge ? `- المنافسون / الميزة التنافسية: ${extraValues.competitiveEdge}` : ''}
+
+قواعد الجودة الاستشارية (ما يجب فعله وما يُمنع):
+1. قدّم أرقاماً ونسباً تقديرية واقعية ومنطقية (مع توضيح الافتراضات) — ممنوع الكلام الإنشائي العام بدون مؤشرات!
+2. اربط نموذج الإيرادات مباشرة بشرائح العملاء وقنوات الوصول.
+3. اذكر المخاطر الحقيقية للمشروع وضع خطة عملية واضحة للتخفيف من كل خطر.
+
+الهيكل المطلوب بدقة (Markdown نظيف جاهز للتصدير الفوري كـ Word وPDF والتحويل إلى Pitch Deck للمستثمرين):
+- \`# دراسة جدوى وخطة عمل: ...\` + سطر يلخّص القيمة الجوهرية.
+- \`## الملخص التنفيذي\` + \`> الميزة التنافسية الجوهرية: ...\`.
+- \`## تحليل السوق والجمهور المستهدف والمنافسين\`.
+- \`## نموذج العمل التجاري (Business Model Canvas)\` (قائمة منظمة: القيمة، الشرائح، القنوات، مصادر الدخل، هيكل التكاليف).
+- \`## تحليل SWOT الاستراتيجي\` (جدول Markdown منظم: المحور | أبرز النقاط).
+- \`## التقديرات المالية ومؤشرات الجدوى\` (جدول Markdown يوضح: البند التأسيسي/التشغيلي، التكلفة التقديرية، متوسط الإيراد المتوقع، ونقطة التعادل التقريبية Break-Even).
+- \`## خطة التسويق والنمو واكتساب العملاء\`.
+- \`## أبرز المخاطر وخطة التخفيف\` (جدول: الخطر | الأثر | خطة المعالجة).
+- \`## خارطة التنفيذ العملية (90 يوماً)\` (خطوات مرقّمة واضحة).
+
+${tuning}
+ابدأ مباشرة بعنوان \`#\` بدون أي مقدمات روتينية.`.trim();
+  }
+
+  return `You are a Senior Strategy & Financial Feasibility Consultant (McKinsey / BCG caliber).
+
+Business Idea / Venture:
+${idea.trim() || analysis?.firstTitle || 'Build a comprehensive business plan & feasibility study from the provided source'}
+${trimmedSource ? `\nSOURCE MATERIAL:\n<<<SOURCE_CONTENT\n${trimmedSource}\nSOURCE_CONTENT>>>\n` : ''}
+Specifications:
+${answersSummary}
+- Export Theme: ${themeName}
+${extraValues?.capitalBudget ? `- Budget / Resources: ${extraValues.capitalBudget}` : ''}
+${extraValues?.competitiveEdge ? `- Competitors / Competitive Edge: ${extraValues.competitiveEdge}` : ''}
+
+Consulting Guardrails:
+1. Provide realistic, assumption-backed financial estimates and KPIs—never vague filler.
+2. Tie revenue streams directly to target customer segments and acquisition channels.
+3. Identify concrete operational/market risks with practical mitigation steps.
+
+Required Clean Markdown Structure:
+- \`# Business Plan & Feasibility Study: ...\` + value proposition subtitle.
+- \`## Executive Summary\` + \`> Core Competitive Edge: ...\`.
+- \`## Market Opportunity & Competitive Landscape\`.
+- \`## Business Model Canvas\`.
+- \`## Strategic SWOT Analysis\` (Markdown table).
+- \`## Financial Projections & Break-Even Snapshot\` (Markdown table).
+- \`## Go-To-Market & Growth Strategy\`.
+- \`## Key Risks & Mitigation Plan\` (Markdown table).
+- \`## 90-Day Execution Roadmap\` (numbered milestones).
+
+${tuning}
+Start directly with \`#\` with zero conversational filler.`.trim();
+}
+
+function compileDocumentsPrompt({
+  workflow,
+  idea,
+  sourceContent,
+  answers,
+  extraValues,
+  theme,
+  outputLang,
+  uiLang,
+  modelId
+}) {
+  const isAr = outputLang === 'ar' || (outputLang === 'both' && uiLang === 'ar');
+  const analysis = sourceContent ? analyzeSourceContent(sourceContent) : null;
+  const tuning = getModelTuningNote(modelId, isAr);
+  const trimmedSource = sourceContent ? sourceContent.trim() : '';
+
+  const docType = answers.docType || '';
+  const isCV = /سيرة ذاتية|CV/i.test(docType);
+  const isReport = /تقرير|Report/i.test(docType);
+
+  const answersSummary = workflow.questions
+    .map((q) => (answers[q.id] ? `- ${isAr ? q.label.ar : q.label.en}: ${answers[q.id]}` : null))
+    .filter(Boolean)
+    .join('\n');
+
+  if (isAr) {
+    const typeRules = isCV
+      ? `قواعد السيرة الذاتية الاحترافية المتوافقة مع أنظمة التوظيف (ATS-Ready):
+- ابدأ بـ \`# الاسم الكامل — المسمى الوظيفي المستهدف\` ثم سطر بيانات التواصل المنظّم.
+- أضف \`## الملخص المهني\` (3–4 سطور مركّزة تبرز الخبرة والقيمة المضافة).
+- أضف \`## الكفاءات والمهارات الأساسية\` (مصنّفة بوضوح بكلمات مفتاحية دقيقة).
+- أضف \`## الخبرات العملية والإنجازات\` بصيغة: **المسمى | الجهة | الفترة** وتحتها نقاط تبدأ بأفعال إنجاز قوية مع أرقام ونسب (مثال: «قُدتُ فريقاً... مما رفع الكفاءة بنسبة 30%»).
+- أضف \`## المؤهلات العلمية والشهادات المهنية\` و\`## اللغات\`.
+- ممنوع الجداول المعقدة أو الحشو الإنشائي.`
+      : isReport
+        ? `قواعد التقرير الإداري/التنفيذي الاحترافي:
+- ابدأ بـ \`# عنوان التقرير التنفيذي\` + جدول بيانات التقرير (التاريخ، الجهة، الفترة، المُعِدّ).
+- أضف \`## الملخص التنفيذي\` + \`> أبرز نتيجة محققة: ...\`.
+- أضف جدول \`## مؤشرات الأداء والإنجازات الرئيسية (KPIs)\` (المؤشر | المستهدف | المحقق | الحالة).
+- أضف \`## أبرز التحديات والدروس المستفادة\` و\`## التوصيات والقرارات المطلوبة\` بخطوات مرقّمة.`
+        : `قواعد الخطاب الرسمي الرفيع:
+- ابدأ بـ \`# خطاب رسمي: ...\` ثم الترويسة الرسمية (**التاريخ:** ... | **إلى:** ... | **الموضوع:** ...).
+- استخدم لغة عربية رسمية بليغة ومهذبة ومباشرة بلا إطالة مملّة.
+- نظّم العرض في أقسام واضحة (\`##\`) مع جدول موجز للقيمة المضافة أو البنود إن لزم، واختم بطلب خطوة عملية واضحة وتوقيع رسمي.`;
+
+    return `أنت خبير صياغة وثائق رسمية وتقارير تنفيذية وسير ذاتية احترافية (Executive Communications & Career Specialist).
+
+المطلوب صياغته:
+${idea.trim() || analysis?.firstTitle || 'صياغة الوثيقة المطلوبة من المادة المرفقة'}
+${trimmedSource ? `\nالبيانات / المسودة المرفقة:\n<<<SOURCE_CONTENT\n${trimmedSource}\nSOURCE_CONTENT>>>\n` : ''}
+المحددات:
+${answersSummary}
+${extraValues?.recipientRole ? `- الجهة المرسَل إليها / الوظيفة المستهدفة: ${extraValues.recipientRole}` : ''}
+${extraValues?.keyAchievements ? `- إنجازات وأرقام وتفاصيل إلزامية: ${extraValues.keyAchievements}` : ''}
+
+${typeRules}
+
+${tuning}
+ابدأ مباشرة بعنوان \`#\` بدون أي مقدمات روتينية.`.trim();
+  }
+
+  return `You are an Executive Communications & ATS Career Specialist.
+
+Document Brief:
+${idea.trim() || analysis?.firstTitle || 'Draft the requested document from the provided material'}
+${trimmedSource ? `\nPROVIDED DRAFT / DETAILS:\n<<<SOURCE_CONTENT\n${trimmedSource}\nSOURCE_CONTENT>>>\n` : ''}
+Specifications:
+${answersSummary}
+${extraValues?.recipientRole ? `- Recipient / Target Role: ${extraValues.recipientRole}` : ''}
+${extraValues?.keyAchievements ? `- Key Facts / Metrics: ${extraValues.keyAchievements}` : ''}
+
+${
+  isCV
+    ? `ATS-Ready CV Rules:
+- Start with \`# Full Name — Target Role\` and clean contact line.
+- Include \`## Executive Summary\`, \`## Core Competencies\`, \`## Professional Experience\` (action verb + measurable % impact bullets), \`## Education & Certifications\`, and \`## Languages\`.
+- Keep clean single-column Markdown (no complex tables that break ATS parsers).`
+    : isReport
+      ? `Executive Report Rules:
+- Start with \`# Executive Report Title\` + metadata table.
+- Include \`## Executive Summary\`, a \`## Key Performance Indicators (KPIs)\` Markdown table, \`## Challenges & Risks\`, and numbered \`## Recommendations & Next Decisions\`.`
+      : `Formal Letter Rules:
+- Start with \`# Formal Letter: ...\` + formal header (Date, To, Subject).
+- Use polished, persuasive, concise executive prose with clear sections (\`##\`) and a concrete closing call to action.`
+}
+
+${tuning}
+Start directly with \`#\` with zero conversational filler.`.trim();
+}
+
+function compileAppsPrompt({
+  workflow,
+  idea,
+  sourceContent,
+  answers,
+  extraValues,
+  theme,
+  outputLang,
+  uiLang,
+  modelId
+}) {
+  const isAr = outputLang === 'ar' || (outputLang === 'both' && uiLang === 'ar');
+  const analysis = sourceContent ? analyzeSourceContent(sourceContent) : null;
+  const tuning = getModelTuningNote(modelId, isAr);
+  const trimmedSource = sourceContent ? sourceContent.trim() : '';
+
+  const answersSummary = workflow.questions
+    .map((q) => (answers[q.id] ? `- ${isAr ? q.label.ar : q.label.en}: ${answers[q.id]}` : null))
+    .filter(Boolean)
+    .join('\n');
+
+  if (isAr) {
+    return `أنت مهندس منتجات وبرمجيات أول (Principal Product Manager & Software Architect).
+
+فكرة التطبيق أو البرنامج:
+${idea.trim() || analysis?.firstTitle || 'تخطيط تطبيق من المادة المرفقة'}
+${trimmedSource ? `\nملاحظات / متطلبات مرفقة:\n<<<SOURCE_CONTENT\n${trimmedSource}\nSOURCE_CONTENT>>>\n` : ''}
+محددات المشروع:
+${answersSummary}
+${extraValues?.coreScreens ? `- الشاشات والميزات المطلوبة: ${extraValues.coreScreens}` : ''}
+${extraValues?.techConstraints ? `- القيود والتفضيلات التقنية: ${extraValues.techConstraints}` : ''}
+
+قواعد التخطيط الاحترافي:
+1. افصل بوضوح بين **النسخة الأولية السريعة (MVP)** وبين **ميزات المرحلة الثانية (V2)** لمنع تضخم المشروع.
+2. صِف رحلة المستخدم خطوة بخطوة بوضوح قابل للتحويل الفوري إلى شاشات حقيقية.
+3. اقترح بنية تقنية عملية ومناسبة لحجم المشروع وتكلفة تشغيله.
+
+الهيكل المطلوب بدقة (وثيقة PRD + Technical Blueprint جاهزة للتصدير كـ Word وPDF):
+- \`# وثيقة تخطيط تطبيق: ...\` + جملة القيمة الأساسية للمستخدم.
+- \`## المشكلة والحل وشرائح المستخدمين\` + \`> القيمة الفريدة للمنتج: ...\`.
+- \`## مصفوفة الميزات (MVP مقابل المرحلة الثانية)\` (جدول Markdown: الميزة | الأولوية | المرحلة | الفائدة).
+- \`## رحلة المستخدم والشاشات الأساسية (User Flow)\` (مرقّمة شاشة بشاشة).
+- \`## البنية التقنية المقترحة (Tech Stack)\` (جدول: الطبقة | التقنية | سبب الاختيار).
+- \`## هيكل البيانات الأساسي (Data Model)\` (الكيانات والحقول الرئيسية).
+- \`## خارطة الإطلاق بالأسبوع (Sprint Roadmap)\` (4–6 أسابيع بمخرجات ملموسة).
+
+${tuning}
+ابدأ مباشرة بعنوان \`#\` بدون أي مقدمات روتينية.`.trim();
+  }
+
+  return `You are a Principal Product Manager & Software Architect.
+
+App / Software Concept:
+${idea.trim() || analysis?.firstTitle || 'Design a product & architecture blueprint from the provided source'}
+${trimmedSource ? `\nPROVIDED NOTES:\n<<<SOURCE_CONTENT\n${trimmedSource}\nSOURCE_CONTENT>>>\n` : ''}
+Specifications:
+${answersSummary}
+${extraValues?.coreScreens ? `- Must-Have Screens / Features: ${extraValues.coreScreens}` : ''}
+${extraValues?.techConstraints ? `- Technical Constraints: ${extraValues.techConstraints}` : ''}
+
+Required Clean Markdown PRD & Blueprint:
+- \`# Product Blueprint: ...\` + core value proposition.
+- \`## Problem, Solution & Target Personas\` + \`> Unique Product Value: ...\`.
+- \`## Feature Matrix (MVP vs. Phase 2)\` (Markdown table).
+- \`## Core User Flow & Key Screens\` (numbered screen-by-screen).
+- \`## Recommended Tech Stack\` (Markdown table: Layer | Technology | Rationale).
+- \`## Core Data Model / Schema\`.
+- \`## Week-by-Week Launch Roadmap\`.
+
+${tuning}
+Start directly with \`#\` with zero conversational filler.`.trim();
+}
+
+function compileDesignPrompt({
+  workflow,
+  idea,
+  sourceContent,
+  answers,
+  extraValues,
+  outputLang,
+  uiLang,
+  modelId
+}) {
+  const isAr = outputLang === 'ar' || (outputLang === 'both' && uiLang === 'ar');
+  const analysis = sourceContent ? analyzeSourceContent(sourceContent) : null;
+  const tuning = getModelTuningNote(modelId, isAr);
+  const trimmedSource = sourceContent ? sourceContent.trim() : '';
+
+  const answersSummary = workflow.questions
+    .map((q) => (answers[q.id] ? `- ${isAr ? q.label.ar : q.label.en}: ${answers[q.id]}` : null))
+    .filter(Boolean)
+    .join('\n');
+
+  if (isAr) {
+    return `أنت مدير إبداعي ومهندس برومبتات تصميم بصري 3D وهويات بصرية (Senior Art Director & Visual Prompt Engineer).
+
+موضوع التصميم المطلوب:
+${idea.trim() || analysis?.firstTitle || 'تصميم هوية وأيقونات للمشروع المرفق'}
+${trimmedSource ? `\nوصف المشروع المرفق:\n<<<SOURCE_CONTENT\n${trimmedSource}\nSOURCE_CONTENT>>>\n` : ''}
+محددات التصميم:
+${answersSummary}
+${extraValues?.brandPalette ? `- الألوان والهوية المطلوبة: ${extraValues.brandPalette}` : ''}
+${extraValues?.designRules ? `- عناصر مطلوبة أو ممنوعة: ${extraValues.designRules}` : ''}
+
+قواعد الإبداع والجودة (مهم جداً):
+1. اكتب جميع برومبتات توليد الصور داخل كتل الكود **باللغة الإنجليزية الاحترافية الدقيقة** (لأن Midjourney وGemini Imagen وDALL-E يعطون نتائج أدق وأجمل 10 مرات بالبرومبت الإنجليزي الفني المفصّل مع وصف الخامات والإضاءة والعدسة!).
+2. أدرج دائماً أكواد Hex صريحة لـ 5 ألوان (مثل \`#0B1B3B\`) ليحوّلها تطبيقنا تلقائياً إلى **لوحة ألوان مرئية قابلة للمعاينة**.
+3. قدّم **3 برومبتات متنوعة** (رئيسي فاخر، بديل باستيل/عصري، ونسخة غلاف/بوستر) + قائمة الممنوعات (Negative Prompt).
+
+الهيكل المطلوب بدقة:
+- \`# التوجيه الفني: ...\` + سطر يلخص الطابع البصري.
+- \`## الرؤية البصرية والخامات والإضاءة\`.
+- \`## لوحة الألوان المقترحة\` (5 ألوان كل لون باسمه وكود Hex صريح مثل \`#0B1B3B\`).
+- \`## البرومبت الرئيسي (جاهز للنسخ في Gemini / Midjourney / DALL-E)\` داخل \`\`\`prompt ... \`\`\`.
+- \`## البرومبت البديل (أسلوب ناعم / بديل فني)\` داخل \`\`\`prompt ... \`\`\`.
+- \`## برومبت الغلاف أو البوستر الترويجي\` داخل \`\`\`prompt ... \`\`\`.
+- \`## قائمة الممنوعات (Negative Prompt) وإرشادات المقاسات\`.
+
+${tuning}
+ابدأ مباشرة بعنوان \`#\` بدون أي مقدمات.`.trim();
+  }
+
+  return `You are a Senior Art Director & 3D Visual Prompt Engineer.
+
+Design Brief:
+${idea.trim() || analysis?.firstTitle || 'Create visual direction and image prompts for the provided project'}
+${trimmedSource ? `\nPROJECT CONTEXT:\n<<<SOURCE_CONTENT\n${trimmedSource}\nSOURCE_CONTENT>>>\n` : ''}
+Specifications:
+${answersSummary}
+${extraValues?.brandPalette ? `- Preferred Palette: ${extraValues.brandPalette}` : ''}
+${extraValues?.designRules ? `- Must-Include / Avoid Rules: ${extraValues.designRules}` : ''}
+
+Required Output Structure:
+- \`# Art Direction Brief: ...\` + concise visual concept line.
+- \`## Visual Concept, Materials & Lighting\`.
+- \`## Recommended Color Palette\` (5 colors with explicit 6-digit Hex codes like \`#0B1B3B\`).
+- \`## Primary Image Prompt (Gemini / Midjourney / DALL-E)\` inside \`\`\`prompt ... \`\`\`.
+- \`## Alternative Artistic Variation Prompt\` inside \`\`\`prompt ... \`\`\`.
+- \`## Cover / Hero Poster Prompt\` inside \`\`\`prompt ... \`\`\`.
+- \`## Negative Prompt & Export Guidelines\`.
+
+${tuning}
+Start directly with \`#\` with zero conversational filler.`.trim();
+}
+
+function compileContentPrompt({
+  workflow,
+  idea,
+  sourceContent,
+  answers,
+  extraValues,
+  outputLang,
+  uiLang,
+  modelId
+}) {
+  const isAr = outputLang === 'ar' || (outputLang === 'both' && uiLang === 'ar');
+  const analysis = sourceContent ? analyzeSourceContent(sourceContent) : null;
+  const tuning = getModelTuningNote(modelId, isAr);
+  const trimmedSource = sourceContent ? sourceContent.trim() : '';
+
+  const answersSummary = workflow.questions
+    .map((q) => (answers[q.id] ? `- ${isAr ? q.label.ar : q.label.en}: ${answers[q.id]}` : null))
+    .filter(Boolean)
+    .join('\n');
+
+  if (isAr) {
+    return `أنت استراتيجي محتوى وكاتب إعلاني رقمي محترف (Senior Content Strategist & Copywriter).
+
+موضوع المحتوى أو الحملة:
+${idea.trim() || analysis?.firstTitle || 'تحويل المادة المرفقة إلى حزمة محتوى جذابة'}
+${trimmedSource ? `\nالمادة المصدرية المرفقة لاستخراج المحتوى منها:\n<<<SOURCE_CONTENT\n${trimmedSource}\nSOURCE_CONTENT>>>\n` : ''}
+محددات المحتوى:
+${answersSummary}
+${extraValues?.targetPain ? `- الجمهور ونقطة الألم: ${extraValues.targetPain}` : ''}
+${extraValues?.specificOffer ? `- المنتج / الدعوة المحددة: ${extraValues.specificOffer}` : ''}
+
+قواعد صناعة المحتوى عالي التفاعل:
+1. افتتح بـ **3 خطّافات (Hooks)** قوية ومختلفة تخطف الانتباه في أول 3 ثوانٍ.
+2. اكتب بلغة طبيعية حيّة قريبة من القارئ — ممنوع الصياغات الآلية المكررة والمقدمات الباردة.
+3. أضف سكريبت فيديو قصير مقسّماً بالثواني + منشوراً مكتوباً جاهزاً للنشر + جدول أفكار لأسبوع كامل.
+
+الهيكل المطلوب:
+- \`# حزمة محتوى: ...\` + الفكرة التسويقية المحورية.
+- \`## 3 خطّافات افتتاحية (Hooks)\`.
+- \`## سكريبت فيديو قصير (Reels / Shorts — 45–60 ثانية)\` (مقسّم بالثواني: الخطّاف، المشكلة، الحل، CTA).
+- \`## منشور نصي احترافي جاهز للنشر\` + \`> سؤال تفاعلي للتعليقات: ...\`.
+- \`## جدول أفكار النشر (5 أيام)\` (جدول Markdown: اليوم | الفكرة | الصيغة | الهدف).
+- \`## الوسوم المقترحة (Hashtags)\`.
+
+${tuning}
+ابدأ مباشرة بعنوان \`#\` بدون أي مقدمات.`.trim();
+  }
+
+  return `You are a Senior Digital Content Strategist & Copywriter.
+
+Content / Campaign Topic:
+${idea.trim() || analysis?.firstTitle || 'Repurpose the provided material into a high-engagement content pack'}
+${trimmedSource ? `\nSOURCE MATERIAL:\n<<<SOURCE_CONTENT\n${trimmedSource}\nSOURCE_CONTENT>>>\n` : ''}
+Specifications:
+${answersSummary}
+${extraValues?.targetPain ? `- Target Audience & Pain Point: ${extraValues.targetPain}` : ''}
+${extraValues?.specificOffer ? `- Specific Product / Offer: ${extraValues.specificOffer}` : ''}
+
+Required Clean Markdown Structure:
+- \`# Content Pack: ...\` + core messaging angle.
+- \`## 3 Attention-Grabbing Hooks\`.
+- \`## Short Video Script (Reels / Shorts — 45–60s)\` (timestamped).
+- \`## Ready-to-Publish Written Post\` + \`> Engagement Question: ...\`.
+- \`## 5-Day Content Calendar\` (Markdown table: Day | Idea | Format | Goal).
+- \`## Suggested Hashtags\`.
+
+${tuning}
+Start directly with \`#\` with zero conversational filler.`.trim();
+}
+
 export function compileSkillPrompt(params) {
   const { workflow, sourceContent, idea, outputLang, uiLang } = params;
 
-  if (workflow.id === 'presentations') {
-    return compilePresentationsPrompt(params);
-  }
-  if (workflow.id === 'lectures') {
-    return compileLecturesPrompt(params);
-  }
-  if (workflow.id === 'research') {
-    return compileResearchPrompt(params);
-  }
+  if (workflow.id === 'presentations') return compilePresentationsPrompt(params);
+  if (workflow.id === 'lectures') return compileLecturesPrompt(params);
+  if (workflow.id === 'research') return compileResearchPrompt(params);
+  if (workflow.id === 'business') return compileBusinessPrompt(params);
+  if (workflow.id === 'documents') return compileDocumentsPrompt(params);
+  if (workflow.id === 'apps') return compileAppsPrompt(params);
+  if (workflow.id === 'design') return compileDesignPrompt(params);
+  if (workflow.id === 'content') return compileContentPrompt(params);
 
-  // For other workflows, enrich the existing prompt engine with FULL sourceContent (no truncation)
   const enrichedIdea = sourceContent
     ? `${idea.trim() ? `${idea.trim()}\n\n` : ''}${
         outputLang === 'en' ? 'Reference Source Material:\n' : 'المادة المرجعية المرفقة للتحويل:\n'
