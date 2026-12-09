@@ -27,7 +27,13 @@ import { TRANSLATIONS } from './data/translations';
 import { WORKFLOWS } from './data/workflows';
 import { AI_MODELS } from './data/aiModels';
 import { parseMarkdownDocument, parseSlidesFromMarkdown } from './utils/markdownParser';
-import { exportToDocx, exportToPdf, exportToPng, exportToPptx } from './utils/exporters';
+import {
+  buildPptxBlob,
+  exportToDocx,
+  exportToPdf,
+  exportToPng,
+  exportToPptx
+} from './utils/exporters';
 import { getDefaultThemeForWorkflow, getThemeById } from './skills/themeLibrary';
 import { analyzeSourceContent, extractTextFromUploadedFile } from './skills/contentAnalyzer';
 import {
@@ -328,8 +334,37 @@ export default function App() {
       } else if (type === 'pptx') {
         await exportToPptx(parsedSlides, { workflowTitle: wfTitle, designConfig });
       } else if (type === 'gslides') {
-        await exportToPptx(parsedSlides, { workflowTitle: wfTitle, designConfig });
-        window.open('https://slides.new', '_blank', 'noopener,noreferrer');
+        const { blob, fileName } = await buildPptxBlob(parsedSlides, {
+          workflowTitle: wfTitle,
+          designConfig
+        });
+        const pptxFile = new File([blob], fileName, {
+          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        });
+
+        // On Android tablets / phones / iOS, open native Share Sheet to send directly to Google Slides / Drive!
+        if (navigator.canShare && navigator.canShare({ files: [pptxFile] })) {
+          try {
+            await navigator.share({
+              files: [pptxFile],
+              title: parsedDoc.title || wfTitle
+            });
+            showToast(t.exportSuccess);
+            return;
+          } catch (shareErr) {
+            if (shareErr?.name === 'AbortError') return;
+          }
+        }
+
+        // Desktop fallback: download .pptx and guide user to open it with Google Slides
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
         showToast(t.gSlidesToast);
         return;
       } else if (type === 'pdf' && previewRef.current) {

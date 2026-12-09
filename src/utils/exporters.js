@@ -403,7 +403,7 @@ export async function exportToDocx(parsed, { workflowTitle, designConfig }) {
   triggerDownload(blob, `${sanitizeFilename(parsed.title)}.docx`);
 }
 
-export async function exportToPptx(slides, { workflowTitle, designConfig }) {
+export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
   const theme = getThemeById(designConfig?.themeId);
   const c = theme.colors;
   const headingPreset =
@@ -815,7 +815,15 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
     }
   });
 
-  await pptx.writeFile({ fileName: `${sanitizeFilename(slides[0]?.title)}.pptx` });
+  const fileName = `${sanitizeFilename(slides[0]?.title)}.pptx`;
+  const blob = await pptx.write({ outputType: 'blob' });
+  return { blob, fileName };
+}
+
+export async function exportToPptx(slides, options) {
+  const { blob, fileName } = await buildPptxBlob(slides, options);
+  triggerDownload(blob, fileName);
+  return { blob, fileName };
 }
 
 export async function exportToPdf(element, title) {
