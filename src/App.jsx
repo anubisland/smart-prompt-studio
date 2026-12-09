@@ -327,6 +327,11 @@ export default function App() {
         await exportToDocx(parsedDoc, { workflowTitle: wfTitle, designConfig });
       } else if (type === 'pptx') {
         await exportToPptx(parsedSlides, { workflowTitle: wfTitle, designConfig });
+      } else if (type === 'gslides') {
+        await exportToPptx(parsedSlides, { workflowTitle: wfTitle, designConfig });
+        window.open('https://slides.new', '_blank', 'noopener,noreferrer');
+        showToast(t.gSlidesToast);
+        return;
       } else if (type === 'pdf' && previewRef.current) {
         await exportToPdf(previewRef.current, parsedDoc.title || wfTitle);
       } else if (type === 'png' && previewRef.current) {
@@ -1144,6 +1149,15 @@ export default function App() {
                     >
                       <Presentation size={15} />
                       {exportingType === 'pptx' ? t.exporting : t.exportPptx}
+                    </button>
+                    <button
+                      type="button"
+                      className="export-btn export-gslides"
+                      disabled={Boolean(exportingType)}
+                      onClick={() => handleExport('gslides')}
+                    >
+                      <ExternalLink size={15} />
+                      {exportingType === 'gslides' ? t.exporting : t.exportGSlides}
                     </button>
                     <button
                       type="button"
