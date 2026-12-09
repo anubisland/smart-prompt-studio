@@ -12,7 +12,11 @@ import {
   Sparkles
 } from 'lucide-react';
 import { parseInlineTokens } from '../utils/markdownParser';
-import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
+import {
+  FONT_OPTIONS,
+  getThemeById,
+  SIZE_PRESETS
+} from '../skills/themeLibrary';
 
 function InlineRichText({ text, accentColor }) {
   const tokens = parseInlineTokens(text);
@@ -48,6 +52,8 @@ export default function StudioPreview({
   viewMode,
   workflow,
   designConfig,
+  onChangeDesign,
+  onSaveToVault,
   t,
   uiLang
 }) {
@@ -462,7 +468,14 @@ export default function StudioPreview({
                     </div>
                   </div>
                 ) : (
-                  <div className="slide-body-list balanced-bullets">
+                  <div
+                    className="slide-body-list balanced-bullets"
+                    style={
+                      designConfig?.slideAlign === 'center'
+                        ? { alignItems: 'center', textAlign: 'center' }
+                        : undefined
+                    }
+                  >
                     {(() => {
                       const totalChars = activeSlide.bullets.reduce((acc, b) => acc + b.length, 0);
                       const count = activeSlide.bullets.length;
@@ -617,11 +630,124 @@ export default function StudioPreview({
 
           {editingSlide && (
             <div className="slide-notes-box" style={{ marginTop: 12 }}>
-              <strong style={{ display: 'block', marginBottom: 10, color: '#0b1b3b', fontSize: '0.96rem' }}>
+              <strong style={{ display: 'block', marginBottom: 10, color: '#0b1b3b', fontSize: '0.98rem' }}>
                 {uiLang === 'ar'
-                  ? `تعديل الشريحة رقم ${safeSlideIdx + 1}`
-                  : `Edit Slide #${safeSlideIdx + 1}`}
+                  ? `تعديل الشريحة رقم ${safeSlideIdx + 1} (النص والخط والحجم والتخطيط)`
+                  : `Edit Slide #${safeSlideIdx + 1} (Text, Font, Size & Layout)`}
               </strong>
+
+              {/* TYPOGRAPHY, SIZE, LAYOUT & ALIGNMENT CONTROLS RIGHT INSIDE SLIDE EDITOR */}
+              {onChangeDesign && (
+                <div
+                  style={{
+                    background: '#f8fafd',
+                    border: '1px solid #dbe4f0',
+                    borderRadius: 12,
+                    padding: '12px 14px',
+                    marginBottom: 14,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10
+                  }}
+                >
+                  <div className="typo-group">
+                    <span className="typo-label">{t.fontLabel}:</span>
+                    <div className="options-wrap">
+                      {FONT_OPTIONS.map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          className={`option-pill small ${designConfig?.font === f.id ? 'selected' : ''}`}
+                          style={{ fontFamily: `'${f.id}', sans-serif` }}
+                          onClick={() => onChangeDesign({ ...designConfig, font: f.id })}
+                        >
+                          {f.label[uiLang]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="typo-group">
+                    <span className="typo-label">{t.headingSizeLabel}:</span>
+                    <div className="options-wrap">
+                      {SIZE_PRESETS.heading.map((sz) => (
+                        <button
+                          key={sz.id}
+                          type="button"
+                          className={`option-pill small ${designConfig?.headingSize === sz.id ? 'selected' : ''}`}
+                          onClick={() => onChangeDesign({ ...designConfig, headingSize: sz.id })}
+                        >
+                          {sz.label[uiLang]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="typo-group">
+                    <span className="typo-label">{t.bodySizeLabel}:</span>
+                    <div className="options-wrap">
+                      {SIZE_PRESETS.body.map((sz) => (
+                        <button
+                          key={sz.id}
+                          type="button"
+                          className={`option-pill small ${designConfig?.bodySize === sz.id ? 'selected' : ''}`}
+                          onClick={() => onChangeDesign({ ...designConfig, bodySize: sz.id })}
+                        >
+                          {sz.label[uiLang]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="typo-group">
+                    <span className="typo-label">
+                      {uiLang === 'ar' ? 'تخطيط الشريحة:' : 'Slide Layout:'}
+                    </span>
+                    <div className="options-wrap">
+                      {[
+                        { id: 'BULLETS', ar: 'نقاط', en: 'Bullets' },
+                        { id: 'TIMELINE', ar: 'مراحل زمنية', en: 'Timeline' },
+                        { id: 'TWO_COL', ar: 'عمودان', en: 'Two Columns' },
+                        { id: 'KPI', ar: 'أرقام KPI', en: 'KPI Numbers' },
+                        { id: 'QUOTE', ar: 'اقتباس / آية', en: 'Quote' },
+                        { id: 'COVER', ar: 'غلاف', en: 'Cover' },
+                        { id: 'CLOSING', ar: 'ختام', en: 'Closing' }
+                      ].map((lay) => (
+                        <button
+                          key={lay.id}
+                          type="button"
+                          className={`option-pill small ${editLayout === lay.id ? 'selected' : ''}`}
+                          onClick={() => setEditLayout(lay.id)}
+                        >
+                          {uiLang === 'ar' ? lay.ar : lay.en}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="typo-group">
+                    <span className="typo-label">
+                      {uiLang === 'ar' ? 'محاذاة النقاط:' : 'Alignment:'}
+                    </span>
+                    <div className="options-wrap">
+                      <button
+                        type="button"
+                        className={`option-pill small ${(designConfig?.slideAlign || 'start') === 'start' ? 'selected' : ''}`}
+                        onClick={() => onChangeDesign({ ...designConfig, slideAlign: 'start' })}
+                      >
+                        {uiLang === 'ar' ? 'يمين (قياسي)' : 'Start (Default)'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`option-pill small ${designConfig?.slideAlign === 'center' ? 'selected' : ''}`}
+                        onClick={() => onChangeDesign({ ...designConfig, slideAlign: 'center' })}
+                      >
+                        {uiLang === 'ar' ? 'توسيط' : 'Centered'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12 }}>
                 <div>
@@ -659,11 +785,24 @@ export default function StudioPreview({
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="btn btn-gold" onClick={handleSaveSlideDraft}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-primary" onClick={handleSaveSlideDraft}>
                   <Check size={15} />
-                  {uiLang === 'ar' ? 'تطبيق التعديل الآن' : 'Apply Changes'}
+                  {uiLang === 'ar' ? 'تطبيق التعديل' : 'Apply Changes'}
                 </button>
+                {onSaveToVault && (
+                  <button
+                    type="button"
+                    className="btn btn-gold"
+                    onClick={() => {
+                      handleSaveSlideDraft();
+                      setTimeout(() => onSaveToVault(), 60);
+                    }}
+                  >
+                    <Check size={15} />
+                    {uiLang === 'ar' ? 'تطبيق وحفظ في المخزن' : 'Apply & Save to Vault'}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-secondary"

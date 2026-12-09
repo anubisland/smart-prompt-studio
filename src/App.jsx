@@ -1390,6 +1390,11 @@ export default function App() {
                   viewMode={viewMode}
                   workflow={selectedWorkflow}
                   designConfig={designConfig}
+                  onChangeDesign={(nextCfg) => {
+                    setDesignConfig(nextCfg);
+                    setIsCurrentSaved(false);
+                  }}
+                  onSaveToVault={handleSaveHistory}
                   t={t}
                   uiLang={lang}
                 />

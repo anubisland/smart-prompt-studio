@@ -773,6 +773,8 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           line: { color: borderHex, pt: 1 }
         });
 
+        const bulletAlign =
+          designConfig?.slideAlign === 'center' ? 'center' : isArabic ? 'right' : 'left';
         const bulletObjects = itemsList.map((b) => ({
           text: b,
           options: {
@@ -782,7 +784,7 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
             color: textHex,
             breakLine: true,
             paraSpaceAfter: 12,
-            align: isArabic ? 'right' : 'left',
+            align: bulletAlign,
             rtlMode: isArabic
           }
         }));
