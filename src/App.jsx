@@ -522,6 +522,9 @@ export default function App() {
             </div>
 
             <div className="header-actions">
+              <span className="version-header-pill" dir="ltr">
+                Version {APP_VERSION.replace(/^v/i, '')}
+              </span>
               {installPromptEvent && (
                 <button
                   type="button"

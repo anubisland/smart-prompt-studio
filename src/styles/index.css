@@ -311,6 +311,19 @@ textarea {
   background: linear-gradient(135deg, var(--gold-400), var(--gold-200));
 }
 
+.version-header-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.2);
+  border: 1.5px solid var(--gold-400);
+  color: var(--gold-200);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
 .header-tagline {
   margin: 14px 0 18px;
   font-size: 0.96rem;
