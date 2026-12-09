@@ -26,6 +26,7 @@ import {
 import { TRANSLATIONS } from './data/translations';
 import { WORKFLOWS } from './data/workflows';
 import { AI_MODELS } from './data/aiModels';
+import { APP_VERSION } from './config/version';
 import { parseMarkdownDocument, parseSlidesFromMarkdown } from './utils/markdownParser';
 import {
   buildPptxBlob,
@@ -561,6 +562,9 @@ export default function App() {
                   {t.brand}
                 </span>
                 <span className="free-pill">{t.freeBadge}</span>
+                <span className="free-pill" dir="ltr" style={{ fontWeight: 800 }}>
+                  {APP_VERSION}
+                </span>
               </div>
               <div className="hero-title-row">
                 <h1 className="hero-subcard-title">{t.appTitle}</h1>
@@ -1324,7 +1328,9 @@ export default function App() {
         )}
       </main>
 
-      <footer className="app-footer">{t.footerText}</footer>
+      <footer className="app-footer">
+        {t.footerText} • <span dir="ltr">{APP_VERSION}</span>
+      </footer>
 
       {/* PERSONAL SMART VAULT MODAL (IndexedDB) */}
       <VaultModal

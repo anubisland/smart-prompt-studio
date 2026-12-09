@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-prompt-studio-v20';
+const CACHE_NAME = 'smart-prompt-studio-v1.5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -36,6 +36,28 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  const isHtmlNav =
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('.html');
+
+  if (isHtmlNav) {
+    // Network-First for HTML so new deployments always appear immediately!
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' })
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Stale-While-Revalidate for assets (icons, JS, CSS, backdrops)
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)
