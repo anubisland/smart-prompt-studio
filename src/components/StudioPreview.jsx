@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Copy, Check, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Check, Edit3, Sparkles } from 'lucide-react';
 import { parseInlineTokens } from '../utils/markdownParser';
 import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
 
@@ -32,6 +32,8 @@ export default function StudioPreview({
   previewRef,
   parsed,
   slides,
+  rawText,
+  onUpdateRawText,
   viewMode,
   workflow,
   designConfig,
@@ -40,6 +42,8 @@ export default function StudioPreview({
 }) {
   const [slideIdx, setSlideIdx] = useState(0);
   const [copiedCodeIdx, setCopiedCodeIdx] = useState(null);
+  const [editingSlide, setEditingSlide] = useState(false);
+  const [slideDraft, setSlideDraft] = useState('');
 
   const theme = getThemeById(designConfig?.themeId);
   const c = theme.colors;
@@ -77,6 +81,29 @@ export default function StudioPreview({
     } catch {
       // ignore
     }
+  };
+
+  const handleOpenSlideEditor = () => {
+    const clean = (rawText || '').replace(/\r\n/g, '\n').trim();
+    const hasSep = /\n\s*---\s*\n/.test(clean);
+    const chunks = hasSep
+      ? clean.split(/\n\s*---\s*\n/)
+      : clean.split(/(?=^(?:\[LAYOUT:\s*[A-Z_]+\]|##\s+))/m);
+    setSlideDraft((chunks[safeSlideIdx] || '').trim());
+    setEditingSlide(true);
+  };
+
+  const handleSaveSlideDraft = () => {
+    if (!onUpdateRawText) return;
+    const clean = (rawText || '').replace(/\r\n/g, '\n').trim();
+    const hasSep = /\n\s*---\s*\n/.test(clean);
+    const chunks = hasSep
+      ? clean.split(/\n\s*---\s*\n/)
+      : clean.split(/(?=^(?:\[LAYOUT:\s*[A-Z_]+\]|##\s+))/m);
+    chunks[safeSlideIdx] = slideDraft.trim();
+    const rebuilt = hasSep ? chunks.join('\n\n---\n\n') : chunks.join('\n\n');
+    onUpdateRawText(rebuilt);
+    setEditingSlide(false);
   };
 
   if (viewMode === 'slides' && slides.length > 0) {
@@ -352,22 +379,67 @@ export default function StudioPreview({
               {t.back}
             </button>
 
-            <span style={{ fontWeight: 800, color: '#0b1b3b', fontSize: '0.9rem' }}>
-              {t.slideOf
-                .replace('{current}', String(safeSlideIdx + 1))
-                .replace('{total}', String(slides.length))}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ fontWeight: 800, color: '#0b1b3b', fontSize: '0.9rem' }}>
+                {t.slideOf
+                  .replace('{current}', String(safeSlideIdx + 1))
+                  .replace('{total}', String(slides.length))}
+              </span>
+              {onUpdateRawText && (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                  onClick={() => (editingSlide ? setEditingSlide(false) : handleOpenSlideEditor())}
+                >
+                  <Edit3 size={14} />
+                  {uiLang === 'ar' ? 'تعديل هذه الشريحة' : 'Edit This Slide'}
+                </button>
+              )}
+            </div>
 
             <button
               type="button"
               className="btn btn-primary"
               disabled={safeSlideIdx >= slides.length - 1}
-              onClick={() => setSlideIdx((prev) => Math.min(slides.length - 1, prev + 1))}
+              onClick={() => {
+                setEditingSlide(false);
+                setSlideIdx((prev) => Math.min(slides.length - 1, prev + 1));
+              }}
             >
               {t.next}
               {uiLang === 'ar' ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
             </button>
           </div>
+
+          {editingSlide && (
+            <div className="slide-notes-box" style={{ marginTop: 12 }}>
+              <strong style={{ display: 'block', marginBottom: 6, color: '#0b1b3b' }}>
+                {uiLang === 'ar'
+                  ? 'عدّل نص هذه الشريحة مباشرة ثم اضغط حفظ التعديل:'
+                  : 'Edit this slide directly, then click Save Slide:'}
+              </strong>
+              <textarea
+                className="studio-textarea"
+                style={{ minHeight: 130, marginBottom: 10 }}
+                value={slideDraft}
+                onChange={(e) => setSlideDraft(e.target.value)}
+              />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-gold" onClick={handleSaveSlideDraft}>
+                  <Check size={15} />
+                  {uiLang === 'ar' ? 'حفظ تعديل الشريحة' : 'Save Slide'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setEditingSlide(false)}
+                >
+                  {t.close}
+                </button>
+              </div>
+            </div>
+          )}
 
           {activeSlide.notes && (
             <div className="slide-notes-box" dir={contentDir}>

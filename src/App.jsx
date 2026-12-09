@@ -1171,6 +1171,11 @@ export default function App() {
                   previewRef={previewRef}
                   parsed={parsedDoc}
                   slides={parsedSlides}
+                  rawText={aiResponse}
+                  onUpdateRawText={(updated) => {
+                    setAiResponse(updated);
+                    setIsCurrentSaved(false);
+                  }}
                   viewMode={viewMode}
                   workflow={selectedWorkflow}
                   designConfig={designConfig}

@@ -19,8 +19,29 @@ import { parseInlineTokens, stripMarkdown } from './markdownParser';
 import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
 import { renderBackdropPngDataUrl } from '../skills/backdropRenderer';
 
-function hexNoHash(hex, fallback = '0B1B3B') {
-  return (hex || fallback).replace('#', '').toUpperCase();
+function hexNoHash(colorStr, fallback = '0B1B3B') {
+  if (!colorStr || typeof colorStr !== 'string') return fallback;
+  const trimmed = colorStr.trim();
+  // Standard #RRGGBB or RRGGBB
+  const hexMatch = trimmed.match(/^#?([0-9A-Fa-f]{6})$/);
+  if (hexMatch) return hexMatch[1].toUpperCase();
+  // Convert rgb(r, g, b) or rgba(r, g, b, a) to 6-char Hex for PowerPoint & Word
+  const rgbMatch = trimmed.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (rgbMatch) {
+    const toHex = (n) => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, '0');
+    return `${toHex(rgbMatch[1])}${toHex(rgbMatch[2])}${toHex(rgbMatch[3])}`.toUpperCase();
+  }
+  return fallback;
+}
+
+function extractTransparency(colorStr, defaultTrans = 0) {
+  if (!colorStr || typeof colorStr !== 'string') return defaultTrans;
+  const match = colorStr.trim().match(/^rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*([0-9.]+)\s*\)$/i);
+  if (match) {
+    const alpha = Math.max(0, Math.min(1, parseFloat(match[1])));
+    return Math.round((1 - alpha) * 100);
+  }
+  return defaultTrans;
 }
 
 function sanitizeFilename(name, fallback = 'smart-prompt-bridge') {
@@ -401,11 +422,13 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
   const primaryHex = hexNoHash(c.primary, '0B1B3B');
   const accentHex = hexNoHash(c.accent, 'D4AF37');
   const bgHex = hexNoHash(c.bg, 'FFFFFF');
-  const surfaceHex = hexNoHash(c.surface, 'F8FAFC');
+  const surfaceHex = hexNoHash(c.surface, 'FFFFFF');
+  const surfaceTrans = extractTransparency(c.surface, 12);
   const textHex = hexNoHash(c.text, '1E293B');
   const mutedHex = hexNoHash(c.muted, '64748B');
   const borderHex = hexNoHash(c.border, 'CBD5E1');
   const accentSoftHex = hexNoHash(c.accentSoft, 'FDF7E7');
+  const accentSoftTrans = extractTransparency(c.accentSoft, 10);
 
   // Load real high-res artistic JPEG backdrop if available
   const artworkBgDataUrl = await renderBackdropPngDataUrl(theme);
@@ -542,67 +565,70 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
 
       if (layout === 'KPI' && slideData.kpis?.length > 0) {
         const count = Math.min(3, slideData.kpis.length);
-        const gap = 0.3;
-        const totalW = 8.8;
+        const gap = 0.28;
+        const totalW = 8.3;
         const cardW = (totalW - gap * (count - 1)) / count;
         slideData.kpis.slice(0, 3).forEach((kpi, kIdx) => {
-          const x = 0.6 + kIdx * (cardW + gap);
+          const x = 0.85 + kIdx * (cardW + gap);
           slide.addShape(pptx.ShapeType.roundRect, {
             x,
-            y: 1.65,
+            y: 1.55,
             w: cardW,
-            h: 2.95,
-            fill: { color: surfaceHex },
+            h: 3.1,
+            fill: { color: surfaceHex, transparency: surfaceTrans },
             line: { color: borderHex, pt: 1.2 }
           });
-          slide.addShape(pptx.ShapeType.rect, { x, y: 1.65, w: cardW, h: 0.1, fill: { color: accentHex } });
+          slide.addShape(pptx.ShapeType.rect, { x, y: 1.55, w: cardW, h: 0.09, fill: { color: accentHex } });
           slide.addText(kpi.metric, {
-            x: x + 0.15,
-            y: 2.0,
-            w: cardW - 0.3,
-            h: 1.0,
+            x: x + 0.14,
+            y: 1.82,
+            w: cardW - 0.28,
+            h: 0.95,
             fontFace,
-            fontSize: 30,
+            fontSize: 28,
             bold: true,
             color: theme.isDarkSlide ? accentHex : primaryHex,
             align: 'center',
             valign: 'middle',
+            fit: 'shrink',
             rtlMode: isArabic
           });
           slide.addText(kpi.label, {
-            x: x + 0.18,
-            y: 3.1,
-            w: cardW - 0.36,
-            h: 1.25,
+            x: x + 0.16,
+            y: 2.88,
+            w: cardW - 0.32,
+            h: 1.6,
             fontFace,
-            fontSize: bodyPreset.pptxPt - 1,
+            fontSize: bodyPreset.pptxPt - 2,
             color: mutedHex,
             align: 'center',
             valign: 'top',
+            fit: 'shrink',
             rtlMode: isArabic
           });
         });
       } else if (layout === 'TWO_COL' && slideData.columns?.length >= 2) {
         slideData.columns.slice(0, 2).forEach((col, cIdx) => {
-          const x = cIdx === 0 ? (isArabic ? 5.15 : 0.55) : (isArabic ? 0.55 : 5.15);
+          const x = cIdx === 0 ? (isArabic ? 5.12 : 0.85) : (isArabic ? 0.85 : 5.12);
           slide.addShape(pptx.ShapeType.roundRect, {
             x,
-            y: 1.5,
-            w: 4.3,
-            h: 3.45,
-            fill: { color: surfaceHex },
+            y: 1.48,
+            w: 4.03,
+            h: 3.4,
+            fill: { color: surfaceHex, transparency: surfaceTrans },
             line: { color: borderHex, pt: 1 }
           });
           slide.addText(col.heading, {
-            x: x + 0.25,
-            y: 1.68,
-            w: 3.8,
-            h: 0.5,
+            x: x + 0.2,
+            y: 1.62,
+            w: 3.63,
+            h: 0.48,
             fontFace,
-            fontSize: bodyPreset.pptxPt + 2,
+            fontSize: bodyPreset.pptxPt + 1,
             bold: true,
             color: theme.isDarkSlide ? accentHex : primaryHex,
             align: isArabic ? 'right' : 'left',
+            fit: 'shrink',
             rtlMode: isArabic
           });
           const colBullets = col.items.map((item) => ({
@@ -610,68 +636,72 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
             options: {
               bullet: { code: '25C6', color: accentHex },
               fontFace,
-              fontSize: bodyPreset.pptxPt - 1,
+              fontSize: Math.max(12, bodyPreset.pptxPt - 2),
               color: textHex,
               breakLine: true,
-              paraSpaceAfter: 8,
+              paraSpaceAfter: 6,
               align: isArabic ? 'right' : 'left',
               rtlMode: isArabic
             }
           }));
           slide.addText(colBullets, {
-            x: x + 0.25,
-            y: 2.28,
-            w: 3.8,
-            h: 2.5,
+            x: x + 0.2,
+            y: 2.16,
+            w: 3.63,
+            h: 2.6,
             valign: 'top',
+            fit: 'shrink',
+            margin: [4, 6, 4, 6],
             rtlMode: isArabic
           });
         });
       } else if (layout === 'TIMELINE' && slideData.bullets?.length > 0) {
         const steps = slideData.bullets.slice(0, 4);
-        const gap = 0.22;
-        const totalW = 8.9;
+        const gap = 0.2;
+        const totalW = 8.3;
         const cardW = (totalW - gap * (steps.length - 1)) / steps.length;
         steps.forEach((stepText, sIdx) => {
           const posIdx = isArabic ? steps.length - 1 - sIdx : sIdx;
-          const x = 0.55 + posIdx * (cardW + gap);
+          const x = 0.85 + posIdx * (cardW + gap);
           slide.addShape(pptx.ShapeType.roundRect, {
             x,
-            y: 1.75,
+            y: 1.68,
             w: cardW,
-            h: 3.05,
-            fill: { color: surfaceHex },
+            h: 3.15,
+            fill: { color: surfaceHex, transparency: surfaceTrans },
             line: { color: borderHex, pt: 1 }
           });
           slide.addShape(pptx.ShapeType.ellipse, {
-            x: x + cardW / 2 - 0.28,
-            y: 1.48,
-            w: 0.56,
-            h: 0.56,
+            x: x + cardW / 2 - 0.26,
+            y: 1.42,
+            w: 0.52,
+            h: 0.52,
             fill: { color: accentHex }
           });
           slide.addText(String(sIdx + 1), {
-            x: x + cardW / 2 - 0.28,
-            y: 1.48,
-            w: 0.56,
-            h: 0.56,
+            x: x + cardW / 2 - 0.26,
+            y: 1.42,
+            w: 0.52,
+            h: 0.52,
             fontFace,
-            fontSize: 15,
+            fontSize: 14,
             bold: true,
             color: '0B1B3B',
             align: 'center',
             valign: 'middle'
           });
           slide.addText(stepText, {
-            x: x + 0.16,
-            y: 2.2,
-            w: cardW - 0.32,
-            h: 2.4,
+            x: x + 0.14,
+            y: 2.08,
+            w: cardW - 0.28,
+            h: 2.62,
             fontFace,
-            fontSize: bodyPreset.pptxPt - 2,
+            fontSize: Math.max(11, bodyPreset.pptxPt - 3),
             color: textHex,
             align: isArabic ? 'right' : 'left',
             valign: 'top',
+            fit: 'shrink',
+            margin: [4, 6, 4, 6],
             rtlMode: isArabic
           });
         });
@@ -684,7 +714,7 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
               color: 'FFFFFF',
               fill: { color: primaryHex },
               fontFace,
-              fontSize: bodyPreset.pptxPt - 2,
+              fontSize: Math.max(11, bodyPreset.pptxPt - 3),
               align: isArabic ? 'right' : 'left'
             }
           })),
@@ -695,47 +725,48 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
                 color: textHex,
                 fill: { color: rIdx % 2 === 0 ? bgHex : surfaceHex },
                 fontFace,
-                fontSize: bodyPreset.pptxPt - 2,
+                fontSize: Math.max(11, bodyPreset.pptxPt - 3),
                 align: isArabic ? 'right' : 'left'
               }
             }))
           )
         ];
         slide.addTable(tableRows, {
-          x: 0.55,
-          y: 1.55,
-          w: 8.9,
+          x: 0.85,
+          y: 1.5,
+          w: 8.3,
           border: { pt: 0.75, color: borderHex }
         });
       } else if (layout === 'QUOTE') {
         slide.addShape(pptx.ShapeType.roundRect, {
-          x: 0.85,
-          y: 1.85,
-          w: 8.3,
-          h: 2.6,
-          fill: { color: accentSoftHex },
+          x: 0.95,
+          y: 1.75,
+          w: 8.1,
+          h: 2.75,
+          fill: { color: accentSoftHex, transparency: accentSoftTrans },
           line: { color: accentHex, pt: 1.8 }
         });
         slide.addText(`“ ${slideData.subtitle || slideData.bullets[0] || slideData.title} ”`, {
-          x: 1.2,
-          y: 2.1,
-          w: 7.6,
-          h: 2.1,
+          x: 1.25,
+          y: 1.98,
+          w: 7.5,
+          h: 2.3,
           fontFace,
-          fontSize: headingPreset.pptxPt - 1,
+          fontSize: headingPreset.pptxPt - 2,
           bold: true,
           color: textHex,
           align: 'center',
           valign: 'middle',
+          fit: 'shrink',
           rtlMode: isArabic
         });
       } else {
         slide.addShape(pptx.ShapeType.roundRect, {
-          x: 0.55,
+          x: 0.85,
           y: 1.48,
-          w: 8.9,
-          h: 3.52,
-          fill: { color: surfaceHex, transparency: 18 },
+          w: 8.3,
+          h: 3.38,
+          fill: { color: surfaceHex, transparency: surfaceTrans },
           line: { color: borderHex, pt: 1 }
         });
 
@@ -746,21 +777,23 @@ export async function exportToPptx(slides, { workflowTitle, designConfig }) {
           options: {
             bullet: { code: '25C6', color: accentHex },
             fontFace,
-            fontSize: bodyPreset.pptxPt,
+            fontSize: Math.max(13, bodyPreset.pptxPt - 1),
             color: textHex,
             breakLine: true,
-            paraSpaceAfter: 10,
+            paraSpaceAfter: 8,
             align: isArabic ? 'right' : 'left',
             rtlMode: isArabic
           }
         }));
 
         slide.addText(bulletObjects, {
-          x: 0.85,
-          y: 1.7,
-          w: 8.3,
-          h: 3.1,
+          x: 1.1,
+          y: 1.65,
+          w: 7.8,
+          h: 3.05,
           valign: 'top',
+          fit: 'shrink',
+          margin: [6, 8, 6, 8],
           rtlMode: isArabic
         });
       }
