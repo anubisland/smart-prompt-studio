@@ -169,10 +169,15 @@ export default function App() {
       setLectureMode('new');
       setSourceContent('');
       setSourceOriginTitle('');
+      setIdea('');
     }
+    setCustomPrompt('');
+    setAiResponse('');
     setPromptEditedManually(false);
     setIsCurrentSaved(false);
     setShowRawEditor(false);
+    setShowAppendBox(false);
+    setShowDesignPanel(false);
   };
 
   const handleSelectWorkflow = (wf) => {
@@ -215,6 +220,11 @@ export default function App() {
     const generated = buildCurrentPrompt(selectedModelId);
     setCustomPrompt(generated);
     setPromptEditedManually(false);
+    // Clear any previous AI response so Step 4 is always clean & ready for the new reply
+    setAiResponse('');
+    setIsCurrentSaved(false);
+    setShowRawEditor(false);
+    setShowAppendBox(false);
     setStep(3);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1094,6 +1104,15 @@ export default function App() {
                         {t.saveNowBtn}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ padding: '7px 12px', fontSize: '0.82rem' }}
+                      onClick={handlePasteFromClipboard}
+                    >
+                      <ClipboardPaste size={14} />
+                      {t.pasteClipboard}
+                    </button>
                     <button
                       type="button"
                       className="btn btn-secondary"
