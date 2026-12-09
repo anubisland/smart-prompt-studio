@@ -542,24 +542,25 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.92, fill: { color: primaryHex } });
       }
       slide.addShape(pptx.ShapeType.rect, {
-        x: hasArtwork ? 0.85 : 0,
-        y: hasArtwork ? 1.24 : 0.92,
-        w: hasArtwork ? 8.3 : 10,
+        x: hasArtwork ? 1.05 : 0,
+        y: hasArtwork ? 1.52 : 0.92,
+        w: hasArtwork ? 7.9 : 10,
         h: 0.04,
         fill: { color: accentHex }
       });
 
       slide.addText(slideData.title, {
-        x: 0.85,
-        y: hasArtwork ? 0.56 : 0.14,
-        w: 8.3,
-        h: 0.65,
+        x: 1.05,
+        y: hasArtwork ? 0.88 : 0.14,
+        w: 7.9,
+        h: 0.6,
         fontFace,
         fontSize: headingPreset.pptxPt,
         bold: true,
         color: hasArtwork ? (theme.isDarkSlide ? 'FFFFFF' : primaryHex) : 'FFFFFF',
-        align: isArabic ? 'right' : 'left',
+        align: 'center',
         valign: 'middle',
+        fit: 'shrink',
         rtlMode: isArabic
       });
 
@@ -665,24 +666,24 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           const x = 0.85 + posIdx * (cardW + gap);
           slide.addShape(pptx.ShapeType.roundRect, {
             x,
-            y: 1.68,
+            y: 1.78,
             w: cardW,
-            h: 3.15,
+            h: 2.9,
             fill: { color: surfaceHex, transparency: surfaceTrans },
             line: { color: borderHex, pt: 1 }
           });
           slide.addShape(pptx.ShapeType.ellipse, {
-            x: x + cardW / 2 - 0.26,
-            y: 1.42,
-            w: 0.52,
-            h: 0.52,
+            x: x + cardW / 2 - 0.24,
+            y: 1.94,
+            w: 0.48,
+            h: 0.48,
             fill: { color: accentHex }
           });
           slide.addText(String(sIdx + 1), {
-            x: x + cardW / 2 - 0.26,
-            y: 1.42,
-            w: 0.52,
-            h: 0.52,
+            x: x + cardW / 2 - 0.24,
+            y: 1.94,
+            w: 0.48,
+            h: 0.48,
             fontFace,
             fontSize: 14,
             bold: true,
@@ -692,14 +693,14 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           });
           slide.addText(stepText, {
             x: x + 0.14,
-            y: 2.08,
+            y: 2.52,
             w: cardW - 0.28,
-            h: 2.62,
+            h: 2.02,
             fontFace,
-            fontSize: Math.max(11, bodyPreset.pptxPt - 3),
+            fontSize: Math.max(12, bodyPreset.pptxPt - 2),
             color: textHex,
-            align: isArabic ? 'right' : 'left',
-            valign: 'top',
+            align: 'center',
+            valign: 'middle',
             fit: 'shrink',
             margin: [4, 6, 4, 6],
             rtlMode: isArabic
@@ -761,39 +762,39 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           rtlMode: isArabic
         });
       } else {
+        const itemsList = slideData.bullets.length ? slideData.bullets : [slideData.subtitle || ''];
+        const autoBoost = itemsList.length <= 3 ? 3 : itemsList.length === 4 ? 1 : 0;
         slide.addShape(pptx.ShapeType.roundRect, {
-          x: 0.85,
-          y: 1.48,
-          w: 8.3,
-          h: 3.38,
+          x: 1.05,
+          y: 1.72,
+          w: 7.9,
+          h: 3.0,
           fill: { color: surfaceHex, transparency: surfaceTrans },
           line: { color: borderHex, pt: 1 }
         });
 
-        const bulletObjects = (
-          slideData.bullets.length ? slideData.bullets : [slideData.subtitle || '']
-        ).map((b) => ({
+        const bulletObjects = itemsList.map((b) => ({
           text: b,
           options: {
             bullet: { code: '25C6', color: accentHex },
             fontFace,
-            fontSize: Math.max(13, bodyPreset.pptxPt - 1),
+            fontSize: Math.max(14, bodyPreset.pptxPt + autoBoost),
             color: textHex,
             breakLine: true,
-            paraSpaceAfter: 8,
+            paraSpaceAfter: 12,
             align: isArabic ? 'right' : 'left',
             rtlMode: isArabic
           }
         }));
 
         slide.addText(bulletObjects, {
-          x: 1.1,
-          y: 1.65,
-          w: 7.8,
-          h: 3.05,
-          valign: 'top',
+          x: 1.3,
+          y: 1.85,
+          w: 7.4,
+          h: 2.75,
+          valign: 'middle',
           fit: 'shrink',
-          margin: [6, 8, 6, 8],
+          margin: [6, 10, 6, 10],
           rtlMode: isArabic
         });
       }

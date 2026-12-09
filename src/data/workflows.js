@@ -893,11 +893,12 @@ Raw drafts instantly become presentation-ready work in minutes.
       },
       {
         id: 'depth',
-        label: { ar: 'مستوى العمق', en: 'Depth Level' },
+        label: { ar: 'مستوى العمق وحجم التلخيص', en: 'Depth & Length' },
         options: [
-          { ar: 'ملخص تنفيذي سريع', en: 'Executive Summary' },
+          { ar: 'تلخيص شامل ومفصّل (باباً باباً للكتب الكبيرة)', en: 'Comprehensive Chapter-by-Chapter' },
           { ar: 'متوسط متوازن', en: 'Balanced Depth' },
-          { ar: 'عميق وأكاديمي', en: 'Deep Academic' }
+          { ar: 'ملخص تنفيذي سريع', en: 'Executive Summary' },
+          { ar: 'عميق وأكاديمي موثّق', en: 'Deep Academic' }
         ]
       },
       {

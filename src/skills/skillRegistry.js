@@ -120,6 +120,30 @@ export const SKILL_EXTRA_FIELDS = {
         en: 'e.g. Atomic Habits, PMI Guide, recent peer-reviewed papers...'
       }
     }
+  ],
+  research: [
+    {
+      id: 'bookMeta',
+      label: {
+        ar: 'اسم الكتاب / البحث والمؤلف أو نطاق الأبواب (اختياري)',
+        en: 'Book / Paper title, author, or chapter range (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: البرهان في توجيه متشابه القرآن — الكرماني (تلخيص شامل لكل الأقسام)',
+        en: 'e.g. Full book chapters 1–10 with author methodology...'
+      }
+    },
+    {
+      id: 'focusLens',
+      label: {
+        ar: 'ما الذي تريد التركيز عليه وإبرازه في التلخيص؟ (اختياري)',
+        en: 'What should the summary emphasize most? (optional)'
+      },
+      placeholder: {
+        ar: 'مثال: استخراج القواعد الكلية، الأمثلة والشواهد، الجداول المقارنة، الفوائد العملية...',
+        en: 'e.g. Core principles, key examples, comparison tables, practical applications...'
+      }
+    }
   ]
 };
 
@@ -407,6 +431,119 @@ ${tuning}
 Start directly with the \`#\` title with zero conversational filler.`.trim();
 }
 
+function compileResearchPrompt({
+  workflow,
+  idea,
+  sourceContent,
+  answers,
+  extraValues,
+  theme,
+  outputLang,
+  uiLang,
+  modelId
+}) {
+  const isAr = outputLang === 'ar' || (outputLang === 'both' && uiLang === 'ar');
+  const analysis = sourceContent ? analyzeSourceContent(sourceContent) : null;
+  const themeName = theme ? theme.name[isAr ? 'ar' : 'en'] : '';
+  const tuning = getModelTuningNote(modelId, isAr);
+
+  const answersSummary = workflow.questions
+    .map((q) => (answers[q.id] ? `- ${isAr ? q.label.ar : q.label.en}: ${answers[q.id]}` : null))
+    .filter(Boolean)
+    .join('\n');
+
+  const isComprehensive =
+    (answers.depth || '').includes('شامل') ||
+    (answers.depth || '').includes('عميق') ||
+    (answers.depth || '').includes('Comprehensive') ||
+    (answers.depth || '').includes('Deep');
+
+  const trimmedSource = sourceContent ? sourceContent.trim() : '';
+
+  if (isAr) {
+    const langLabel =
+      outputLang === 'ar'
+        ? 'العربية الفصحى العلمية الرصينة والدقيقة'
+        : outputLang === 'en'
+          ? 'الإنجليزية الأكاديمية الدقيقة'
+          : 'ثنائي اللغة (العربية الفصحى + الإنجليزية)';
+
+    const sourceBlock = trimmedSource
+      ? `\nالنص / الكتاب المرفق المطلوب تحليله وتلخيصه بأمانة كاملة:
+<<<SOURCE_CONTENT
+${trimmedSource}
+SOURCE_CONTENT>>>\n`
+      : '';
+
+    const depthRule = isComprehensive
+      ? `قواعد العمق والشمول (إلزامي — ممنوع الاختصار المخلّ!):
+- هذا كتاب/عمل علمي غني؛ **يُمنع منعاً باتاً اختصاره في صفحة أو صفحتين سطحيتين!**
+- قدّم تلخيصاً **وافياً، غزيراً، ومفصّلاً باباً باباً وفصلاً فصلاً** (بحد أدنى 1800 إلى 3000 كلمة إن أمكن).
+- استخرج **القواعد الكلية، الضوابط المنهجية، الشواهد والأمثلة التطبيقية** من كل فصل.
+- أضف جدولين مقارنين أو تلخيصيين على الأقل لترسيخ المفاهيم والفروق الدقيقة.
+- إذا كان الكتاب ضخماً جداً ويحتاج أكثر من رد لتغطيته بالكامل، اذكر بوضوح في آخر سطر: «نهاية الجزء الأول — اطلب مني إكمال الجزء الثاني من عند (الفصل/الموضوع...)» حتى لا يضيع أي جزء.`
+      : `قواعد العمق: قدّم تلخيصاً مركّزاً وعميق القيمة مع الحفاظ على الأمثلة والشواهد الأساسية دون حشو.`;
+
+    return `أنت باحث علمي ومحلل كتب أكاديمي متمرّس (Senior Scholarly Researcher & Book Analyst).
+
+موضوع البحث أو الكتاب:
+${idea.trim() || analysis?.firstTitle || 'تحليل وتلخيص العمل العلمي المرفق'}
+${sourceBlock}
+المحددات والتفضيلات:
+${answersSummary}
+- قالب التصدير البصري: ${themeName}
+- لغة المخرج: ${langLabel}
+${extraValues?.bookMeta ? `- بيانات الكتاب / نطاق الأبواب: ${extraValues.bookMeta}` : ''}
+${extraValues?.focusLens ? `- محاور التركيز المطلوبة: ${extraValues.focusLens}` : ''}
+
+${depthRule}
+
+الهيكل المطلوب بدقة (Markdown نظيف جاهز للتصدير الفوري كـ Word وPDF والتحويل إلى محاضرة أو عرض تقديمي):
+- \`# عنوان التلخيص أو البحث\` + سطر تعريفي بالمؤلف والهدف.
+- \`## بطاقة الكتاب والمنهجية\` (جدول Markdown يوضح: المؤلف، الفن/المجال، منهج المؤلف، أبرز ميزة في الكتاب).
+- \`## الفكرة المحورية والأطروحة المركزية\` + \`> القاعدة الذهبية: ...\`.
+- \`## التلخيص التفصيلي للأبواب والفصول\` (قسّمه بعناوين \`###\` لكل باب أو فصل مع شرح وافٍ وأمثلة وشواهد).
+- \`## القواعد الكلية والضوابط المستخلصة\` (قائمة منظمة).
+- \`## جدول مقارنة أو تلخيص تطبيقي\` (جدول Markdown منظم).
+- \`## الفوائد العملية وتوصيات للباحثين والقرّاء\`.
+
+${tuning}
+ابدأ مباشرة بعنوان \`#\` دون مقدمات روتينية.`.trim();
+  }
+
+  return `You are a Senior Scholarly Researcher & Book Analyst.
+
+Book / Research Topic:
+${idea.trim() || analysis?.firstTitle || 'Analyze and summarize the provided scholarly work'}
+${trimmedSource ? `\nSOURCE MATERIAL:\n<<<SOURCE_CONTENT\n${trimmedSource}\nSOURCE_CONTENT>>>\n` : ''}
+Specifications:
+${answersSummary}
+- Selected Export Theme: ${themeName}
+${extraValues?.bookMeta ? `- Book/Chapter Scope: ${extraValues.bookMeta}` : ''}
+${extraValues?.focusLens ? `- Analytical Focus: ${extraValues.focusLens}` : ''}
+
+${
+  isComprehensive
+    ? `Depth Requirement (STRICT — NO superficial 1-page summaries!):
+- Deliver a thorough, chapter-by-chapter structured synthesis (aim for 1,800–3,000 words).
+- Extract core principles, concrete examples, scholarly nuances, and at least two structured comparison tables.
+- If the book is too large for a single pass, finish with a clear continuation marker so the user can request Part 2 seamlessly.`
+    : `Depth Requirement: Deliver a crisp, high-signal synthesis retaining essential principles and concrete examples.`
+}
+
+Required Clean Markdown Structure:
+- \`# Title\` + concise subtitle.
+- \`## Overview & Author Methodology\` (Markdown table).
+- \`## Core Thesis\` + \`> Key Insight: ...\`.
+- \`## Detailed Chapter-by-Chapter Synthesis\` (using \`###\` subsections with concrete examples).
+- \`## Core Principles & Frameworks\`.
+- \`## Comparison / Synthesis Table\`.
+- \`## Practical Applications & Recommendations\`.
+
+${tuning}
+Start directly with \`#\` with zero conversational filler.`.trim();
+}
+
 export function compileSkillPrompt(params) {
   const { workflow, sourceContent, idea, outputLang, uiLang } = params;
 
@@ -415,6 +552,9 @@ export function compileSkillPrompt(params) {
   }
   if (workflow.id === 'lectures') {
     return compileLecturesPrompt(params);
+  }
+  if (workflow.id === 'research') {
+    return compileResearchPrompt(params);
   }
 
   // For other workflows, enrich the existing prompt engine with FULL sourceContent (no truncation)

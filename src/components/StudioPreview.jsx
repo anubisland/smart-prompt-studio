@@ -53,7 +53,10 @@ export default function StudioPreview({
   const [slideIdx, setSlideIdx] = useState(0);
   const [copiedCodeIdx, setCopiedCodeIdx] = useState(null);
   const [editingSlide, setEditingSlide] = useState(false);
-  const [slideDraft, setSlideDraft] = useState('');
+  const [editTitle, setEditTitle] = useState('');
+  const [editBody, setEditBody] = useState('');
+  const [editNotes, setEditNotes] = useState('');
+  const [editLayout, setEditLayout] = useState('BULLETS');
   const [isPresenting, setIsPresenting] = useState(false);
   const [showPresentNotes, setShowPresentNotes] = useState(false);
   const presentOverlayRef = useRef(null);
@@ -156,12 +159,23 @@ export default function StudioPreview({
   };
 
   const handleOpenSlideEditor = () => {
-    const clean = (rawText || '').replace(/\r\n/g, '\n').trim();
-    const hasSep = /\n\s*---\s*\n/.test(clean);
-    const chunks = hasSep
-      ? clean.split(/\n\s*---\s*\n/)
-      : clean.split(/(?=^(?:\[LAYOUT:\s*[A-Z_]+\]|##\s+))/m);
-    setSlideDraft((chunks[safeSlideIdx] || '').trim());
+    if (!activeSlide) return;
+    setEditLayout(activeSlide.layout || 'BULLETS');
+    setEditTitle(activeSlide.title || '');
+    if (activeSlide.layout === 'KPI' && activeSlide.kpis?.length) {
+      setEditBody(activeSlide.kpis.map((k) => `${k.metric} | ${k.label}`).join('\n'));
+    } else if (activeSlide.layout === 'TWO_COL' && activeSlide.columns?.length) {
+      setEditBody(
+        activeSlide.columns
+          .map((col) => `### ${col.heading}\n${col.items.map((it) => `- ${it}`).join('\n')}`)
+          .join('\n\n')
+      );
+    } else if (activeSlide.isCover || activeSlide.layout === 'QUOTE') {
+      setEditBody(activeSlide.subtitle || activeSlide.bullets.join('\n') || '');
+    } else {
+      setEditBody(activeSlide.bullets.join('\n'));
+    }
+    setEditNotes(activeSlide.notes || '');
     setEditingSlide(true);
   };
 
@@ -172,8 +186,39 @@ export default function StudioPreview({
     const chunks = hasSep
       ? clean.split(/\n\s*---\s*\n/)
       : clean.split(/(?=^(?:\[LAYOUT:\s*[A-Z_]+\]|##\s+))/m);
-    chunks[safeSlideIdx] = slideDraft.trim();
-    const rebuilt = hasSep ? chunks.join('\n\n---\n\n') : chunks.join('\n\n');
+
+    const linesOut = [];
+    if (editLayout) linesOut.push(`[LAYOUT: ${editLayout}]`);
+    const titlePrefix = editLayout === 'COVER' ? '# ' : '## ';
+    linesOut.push(`${titlePrefix}${editTitle.trim()}`);
+
+    const bodyLines = editBody
+      .replace(/\r\n/g, '\n')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    if (editLayout === 'COVER' || editLayout === 'QUOTE' || editLayout === 'TWO_COL') {
+      linesOut.push(...bodyLines);
+    } else if (editLayout === 'TIMELINE') {
+      bodyLines.forEach((l, i) => {
+        const cleaned = l.replace(/^(\d+[.)]\s*|[-*•]\s*)/, '');
+        linesOut.push(`${i + 1}. ${cleaned}`);
+      });
+    } else {
+      bodyLines.forEach((l) => {
+        const cleaned = l.replace(/^[-*•]\s*/, '');
+        linesOut.push(`- ${cleaned}`);
+      });
+    }
+
+    if (editNotes.trim()) {
+      const notePrefix = parsed.isArabic ? 'ملاحظات المتحدث:' : 'Speaker Notes:';
+      linesOut.push(`> ${notePrefix} ${editNotes.trim()}`);
+    }
+
+    chunks[safeSlideIdx] = linesOut.join('\n');
+    const rebuilt = hasSep ? chunks.join('\n\n---\n\n') : chunks.join('\n\n---\n\n');
     onUpdateRawText(rebuilt);
     setEditingSlide(false);
   };
@@ -251,27 +296,26 @@ export default function StudioPreview({
                         }
                   }
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                    <h2
-                      style={{
-                        fontSize: `calc(clamp(1.08rem, 2vw, 1.45rem) * ${headingPreset.cssScale})`,
-                        color: hasArtwork ? (useLightText ? '#FFFFFF' : c.primary) : '#FFFFFF'
-                      }}
-                    >
-                      {activeSlide.title}
-                    </h2>
-                    <span
-                      className="layout-pill"
-                      style={
-                        hasArtwork && !useLightText
-                          ? { background: `${c.primary}14`, color: c.primary }
-                          : undefined
-                      }
-                    >
-                      {layout}
-                    </span>
-                  </div>
-                  <span dir="ltr" style={{ color: c.accent, fontSize: '0.84rem', fontWeight: 800 }}>
+                  <h2
+                    style={{
+                      fontSize: `calc(clamp(1.15rem, 2.2vw, 1.6rem) * ${headingPreset.cssScale})`,
+                      color: hasArtwork ? (useLightText ? '#FFFFFF' : c.primary) : '#FFFFFF',
+                      margin: 0,
+                      flex: 1,
+                      textAlign: 'center'
+                    }}
+                  >
+                    {activeSlide.title}
+                  </h2>
+                  <span
+                    dir="ltr"
+                    style={{
+                      color: c.accent,
+                      fontSize: '0.84rem',
+                      fontWeight: 800,
+                      flexShrink: 0
+                    }}
+                  >
                     {safeSlideIdx + 1} / {slides.length}
                   </span>
                 </div>
@@ -416,22 +460,25 @@ export default function StudioPreview({
                     </div>
                   </div>
                 ) : (
-                  <div className="slide-body-list">
-                    {activeSlide.bullets.map((bullet, i) => (
-                      <div
-                        className="slide-bullet"
-                        key={i}
-                        style={{
-                          color: useLightText ? '#F1F5F9' : c.text,
-                          fontSize: `${bodyPreset.cssPx}px`
-                        }}
-                      >
-                        <span className="slide-diamond" style={{ color: c.accent }}>◆</span>
-                        <span>
-                          <InlineRichText text={bullet} accentColor={c.accent} />
-                        </span>
-                      </div>
-                    ))}
+                  <div className="slide-body-list balanced-bullets">
+                    {activeSlide.bullets.map((bullet, i) => {
+                      const autoBoost = activeSlide.bullets.length <= 3 ? 3.5 : activeSlide.bullets.length === 4 ? 1.5 : 0;
+                      return (
+                        <div
+                          className="slide-bullet"
+                          key={i}
+                          style={{
+                            color: useLightText ? '#F1F5F9' : c.text,
+                            fontSize: `${bodyPreset.cssPx + autoBoost}px`
+                          }}
+                        >
+                          <span className="slide-diamond" style={{ color: c.accent }}>◆</span>
+                          <span>
+                            <InlineRichText text={bullet} accentColor={c.accent} />
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </>
@@ -563,21 +610,52 @@ export default function StudioPreview({
 
           {editingSlide && (
             <div className="slide-notes-box" style={{ marginTop: 12 }}>
-              <strong style={{ display: 'block', marginBottom: 6, color: '#0b1b3b' }}>
+              <strong style={{ display: 'block', marginBottom: 10, color: '#0b1b3b', fontSize: '0.96rem' }}>
                 {uiLang === 'ar'
-                  ? 'عدّل نص هذه الشريحة مباشرة ثم اضغط حفظ التعديل:'
-                  : 'Edit this slide directly, then click Save Slide:'}
+                  ? `تعديل الشريحة رقم ${safeSlideIdx + 1}`
+                  : `Edit Slide #${safeSlideIdx + 1}`}
               </strong>
-              <textarea
-                className="studio-textarea"
-                style={{ minHeight: 130, marginBottom: 10 }}
-                value={slideDraft}
-                onChange={(e) => setSlideDraft(e.target.value)}
-              />
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12 }}>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.82rem' }}>
+                    {uiLang === 'ar' ? 'عنوان الشريحة' : 'Slide Title'}
+                  </label>
+                  <input
+                    type="text"
+                    className="studio-input"
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.82rem' }}>
+                    {uiLang === 'ar' ? 'محتوى الشريحة (كل نقطة في سطر مستقل)' : 'Slide Content (one item per line)'}
+                  </label>
+                  <textarea
+                    className="studio-textarea"
+                    style={{ minHeight: 110 }}
+                    value={editBody}
+                    onChange={(e) => setEditBody(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.82rem' }}>
+                    {t.speakerNotes}
+                  </label>
+                  <input
+                    type="text"
+                    className="studio-input"
+                    value={editNotes}
+                    onChange={(e) => setEditNotes(e.target.value)}
+                  />
+                </div>
+              </div>
+
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-gold" onClick={handleSaveSlideDraft}>
                   <Check size={15} />
-                  {uiLang === 'ar' ? 'حفظ تعديل الشريحة' : 'Save Slide'}
+                  {uiLang === 'ar' ? 'تطبيق التعديل الآن' : 'Apply Changes'}
                 </button>
                 <button
                   type="button"
