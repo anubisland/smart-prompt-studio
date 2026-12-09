@@ -17,6 +17,7 @@ import {
   getThemeById,
   SIZE_PRESETS
 } from '../skills/themeLibrary';
+import DesignStudioBar from './DesignStudioBar';
 
 function InlineRichText({ text, accentColor }) {
   const tokens = parseInlineTokens(text);
@@ -636,114 +637,75 @@ export default function StudioPreview({
                   : `Edit Slide #${safeSlideIdx + 1} (Text, Font, Size & Layout)`}
               </strong>
 
-              {/* TYPOGRAPHY, SIZE, LAYOUT & ALIGNMENT CONTROLS RIGHT INSIDE SLIDE EDITOR */}
+              {/* FRAME / BACKDROP, FONT, SIZE, LAYOUT & ALIGNMENT CONTROLS RIGHT INSIDE SLIDE EDITOR */}
               {onChangeDesign && (
-                <div
-                  style={{
-                    background: '#f8fafd',
-                    border: '1px solid #dbe4f0',
-                    borderRadius: 12,
-                    padding: '12px 14px',
-                    marginBottom: 14,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10
-                  }}
-                >
-                  <div className="typo-group">
-                    <span className="typo-label">{t.fontLabel}:</span>
-                    <div className="options-wrap">
-                      {FONT_OPTIONS.map((f) => (
-                        <button
-                          key={f.id}
-                          type="button"
-                          className={`option-pill small ${designConfig?.font === f.id ? 'selected' : ''}`}
-                          style={{ fontFamily: `'${f.id}', sans-serif` }}
-                          onClick={() => onChangeDesign({ ...designConfig, font: f.id })}
-                        >
-                          {f.label[uiLang]}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                <div style={{ marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <DesignStudioBar
+                    workflowId={workflow.id}
+                    designConfig={designConfig}
+                    onChange={onChangeDesign}
+                    lang={uiLang}
+                    t={t}
+                    compact
+                  />
 
-                  <div className="typo-group">
-                    <span className="typo-label">{t.headingSizeLabel}:</span>
-                    <div className="options-wrap">
-                      {SIZE_PRESETS.heading.map((sz) => (
-                        <button
-                          key={sz.id}
-                          type="button"
-                          className={`option-pill small ${designConfig?.headingSize === sz.id ? 'selected' : ''}`}
-                          onClick={() => onChangeDesign({ ...designConfig, headingSize: sz.id })}
-                        >
-                          {sz.label[uiLang]}
-                        </button>
-                      ))}
+                  <div
+                    style={{
+                      background: '#f8fafd',
+                      border: '1px solid #dbe4f0',
+                      borderRadius: 12,
+                      padding: '12px 14px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10
+                    }}
+                  >
+                    <div className="typo-group">
+                      <span className="typo-label">
+                        {uiLang === 'ar' ? 'تخطيط الشريحة:' : 'Slide Layout:'}
+                      </span>
+                      <div className="options-wrap">
+                        {[
+                          { id: 'BULLETS', ar: 'نقاط', en: 'Bullets' },
+                          { id: 'TIMELINE', ar: 'مراحل زمنية', en: 'Timeline' },
+                          { id: 'TWO_COL', ar: 'عمودان', en: 'Two Columns' },
+                          { id: 'KPI', ar: 'أرقام KPI', en: 'KPI Numbers' },
+                          { id: 'QUOTE', ar: 'اقتباس / آية', en: 'Quote' },
+                          { id: 'COVER', ar: 'غلاف', en: 'Cover' },
+                          { id: 'CLOSING', ar: 'ختام', en: 'Closing' }
+                        ].map((lay) => (
+                          <button
+                            key={lay.id}
+                            type="button"
+                            className={`option-pill small ${editLayout === lay.id ? 'selected' : ''}`}
+                            onClick={() => setEditLayout(lay.id)}
+                          >
+                            {uiLang === 'ar' ? lay.ar : lay.en}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="typo-group">
-                    <span className="typo-label">{t.bodySizeLabel}:</span>
-                    <div className="options-wrap">
-                      {SIZE_PRESETS.body.map((sz) => (
+                    <div className="typo-group">
+                      <span className="typo-label">
+                        {uiLang === 'ar' ? 'محاذاة النقاط:' : 'Alignment:'}
+                      </span>
+                      <div className="options-wrap">
                         <button
-                          key={sz.id}
                           type="button"
-                          className={`option-pill small ${designConfig?.bodySize === sz.id ? 'selected' : ''}`}
-                          onClick={() => onChangeDesign({ ...designConfig, bodySize: sz.id })}
+                          className={`option-pill small ${(designConfig?.slideAlign || 'start') === 'start' ? 'selected' : ''}`}
+                          onClick={() => onChangeDesign({ ...designConfig, slideAlign: 'start' })}
                         >
-                          {sz.label[uiLang]}
+                          {uiLang === 'ar' ? 'يمين (قياسي)' : 'Start (Default)'}
                         </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="typo-group">
-                    <span className="typo-label">
-                      {uiLang === 'ar' ? 'تخطيط الشريحة:' : 'Slide Layout:'}
-                    </span>
-                    <div className="options-wrap">
-                      {[
-                        { id: 'BULLETS', ar: 'نقاط', en: 'Bullets' },
-                        { id: 'TIMELINE', ar: 'مراحل زمنية', en: 'Timeline' },
-                        { id: 'TWO_COL', ar: 'عمودان', en: 'Two Columns' },
-                        { id: 'KPI', ar: 'أرقام KPI', en: 'KPI Numbers' },
-                        { id: 'QUOTE', ar: 'اقتباس / آية', en: 'Quote' },
-                        { id: 'COVER', ar: 'غلاف', en: 'Cover' },
-                        { id: 'CLOSING', ar: 'ختام', en: 'Closing' }
-                      ].map((lay) => (
                         <button
-                          key={lay.id}
                           type="button"
-                          className={`option-pill small ${editLayout === lay.id ? 'selected' : ''}`}
-                          onClick={() => setEditLayout(lay.id)}
+                          className={`option-pill small ${designConfig?.slideAlign === 'center' ? 'selected' : ''}`}
+                          onClick={() => onChangeDesign({ ...designConfig, slideAlign: 'center' })}
                         >
-                          {uiLang === 'ar' ? lay.ar : lay.en}
+                          {uiLang === 'ar' ? 'توسيط' : 'Centered'}
                         </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="typo-group">
-                    <span className="typo-label">
-                      {uiLang === 'ar' ? 'محاذاة النقاط:' : 'Alignment:'}
-                    </span>
-                    <div className="options-wrap">
-                      <button
-                        type="button"
-                        className={`option-pill small ${(designConfig?.slideAlign || 'start') === 'start' ? 'selected' : ''}`}
-                        onClick={() => onChangeDesign({ ...designConfig, slideAlign: 'start' })}
-                      >
-                        {uiLang === 'ar' ? 'يمين (قياسي)' : 'Start (Default)'}
-                      </button>
-                      <button
-                        type="button"
-                        className={`option-pill small ${designConfig?.slideAlign === 'center' ? 'selected' : ''}`}
-                        onClick={() => onChangeDesign({ ...designConfig, slideAlign: 'center' })}
-                      >
-                        {uiLang === 'ar' ? 'توسيط' : 'Centered'}
-                      </button>
+                      </div>
                     </div>
                   </div>
                 </div>
