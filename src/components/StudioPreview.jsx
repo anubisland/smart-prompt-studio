@@ -5,6 +5,7 @@ import {
   Copy,
   Check,
   Edit3,
+  ExternalLink,
   Maximize2,
   Minimize2,
   MessageSquareText,
@@ -52,6 +53,7 @@ export default function StudioPreview({
 }) {
   const [slideIdx, setSlideIdx] = useState(0);
   const [copiedCodeIdx, setCopiedCodeIdx] = useState(null);
+  const [copiedHex, setCopiedHex] = useState(null);
   const [editingSlide, setEditingSlide] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editBody, setEditBody] = useState('');
@@ -759,14 +761,30 @@ export default function StudioPreview({
             </p>
             <div className="palette-swatches">
               {parsed.colors.map((hex) => (
-                <div
+                <button
+                  type="button"
                   className="swatch-item"
                   key={hex}
-                  style={{ background: c.bg, borderColor: c.border, color: c.text }}
+                  style={{
+                    background: c.bg,
+                    borderColor: copiedHex === hex ? c.accent : c.border,
+                    color: c.text,
+                    cursor: 'pointer'
+                  }}
+                  title={uiLang === 'ar' ? 'اضغط لنسخ كود اللون' : 'Click to copy hex'}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(hex);
+                      setCopiedHex(hex);
+                      setTimeout(() => setCopiedHex(null), 1500);
+                    } catch {
+                      // ignore
+                    }
+                  }}
                 >
                   <span className="swatch-dot" style={{ background: hex }} />
-                  <span>{hex}</span>
-                </div>
+                  <span>{copiedHex === hex ? '✓ ' + hex : hex}</span>
+                </button>
               ))}
             </div>
           </div>
@@ -880,26 +898,53 @@ export default function StudioPreview({
               <div className="doc-code-card" key={idx}>
                 <div className="doc-code-header">
                   <span>{block.lang ? block.lang.toUpperCase() : 'PROMPT'}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyBlock(block.content, idx)}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      background: 'rgba(212, 175, 55, 0.16)',
-                      color: '#f7ebc2',
-                      border: '1px solid rgba(212, 175, 55, 0.4)',
-                      borderRadius: 8,
-                      padding: '4px 10px',
-                      cursor: 'pointer',
-                      fontSize: '0.75rem',
-                      fontWeight: 700
-                    }}
-                  >
-                    {copiedCodeIdx === idx ? <Check size={13} /> : <Copy size={13} />}
-                    {copiedCodeIdx === idx ? t.copiedShort : t.copyPromptChip}
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyBlock(block.content, idx)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        background: 'rgba(212, 175, 55, 0.16)',
+                        color: '#f7ebc2',
+                        border: '1px solid rgba(212, 175, 55, 0.4)',
+                        borderRadius: 8,
+                        padding: '4px 10px',
+                        cursor: 'pointer',
+                        fontSize: '0.75rem',
+                        fontWeight: 700
+                      }}
+                    >
+                      {copiedCodeIdx === idx ? <Check size={13} /> : <Copy size={13} />}
+                      {copiedCodeIdx === idx ? t.copiedShort : t.copyPromptChip}
+                    </button>
+                    {workflow.id === 'design' && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await handleCopyBlock(block.content, idx);
+                          window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          background: 'linear-gradient(135deg, #d4af37, #e8c96b)',
+                          color: '#061026',
+                          border: 'none',
+                          borderRadius: 8,
+                          padding: '4px 10px',
+                          cursor: 'pointer',
+                          fontSize: '0.75rem',
+                          fontWeight: 800
+                        }}
+                      >
+                        <ExternalLink size={12} />
+                        {t.openInGeminiImg}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <pre>{block.content}</pre>
               </div>

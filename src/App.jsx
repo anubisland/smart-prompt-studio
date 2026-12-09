@@ -220,6 +220,17 @@ export default function App() {
     const generated = buildCurrentPrompt(selectedModelId);
     setCustomPrompt(generated);
     setPromptEditedManually(false);
+    // Smart auto-theme for Documents workflow: ATS Clean for CVs, Diplomatic Burgundy for formal letters
+    if (selectedWorkflow.id === 'documents') {
+      const docTypeVal = answers.docType || '';
+      if (/سيرة ذاتية|CV/i.test(docTypeVal)) {
+        setDesignConfig((prev) => ({ ...prev, themeId: 'ats-clean-mono' }));
+      } else if (/خطاب رسمي|Formal Letter/i.test(docTypeVal)) {
+        setDesignConfig((prev) => ({ ...prev, themeId: 'diplomatic-burgundy' }));
+      } else {
+        setDesignConfig((prev) => ({ ...prev, themeId: 'royal-navy-gold' }));
+      }
+    }
     // Clear any previous AI response so Step 4 is always clean & ready for the new reply
     setAiResponse('');
     setIsCurrentSaved(false);
@@ -392,6 +403,16 @@ export default function App() {
         await exportToPdf(previewRef.current, parsedDoc.title || wfTitle);
       } else if (type === 'png' && previewRef.current) {
         await exportToPng(previewRef.current, parsedDoc.title || wfTitle);
+      } else if (type === 'md') {
+        const blob = new Blob([aiResponse], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(parsedDoc.title || wfTitle).replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 60) || 'document'}.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
       }
       showToast(t.exportSuccess);
     } catch (err) {
@@ -1319,6 +1340,40 @@ export default function App() {
                       <ImageIcon size={15} />
                       {exportingType === 'png' ? t.exporting : t.exportPng}
                     </button>
+                    {['apps', 'research', 'design', 'business'].includes(selectedWorkflow.id) && (
+                      <button
+                        type="button"
+                        className="export-btn export-save"
+                        disabled={Boolean(exportingType)}
+                        onClick={() => handleExport('md')}
+                      >
+                        <Download size={15} />
+                        {t.exportMd}
+                      </button>
+                    )}
+                    {['documents', 'content'].includes(selectedWorkflow.id) && (
+                      <button
+                        type="button"
+                        className="export-btn export-save"
+                        onClick={async () => {
+                          try {
+                            const plain = aiResponse
+                              .replace(/\[LAYOUT:[^\]]+\]/g, '')
+                              .replace(/^#{1,4}\s+/gm, '')
+                              .replace(/\*\*([^*]+)\*\*/g, '$1')
+                              .replace(/\*([^*]+)\*/g, '$1')
+                              .trim();
+                            await navigator.clipboard.writeText(plain);
+                            showToast(t.copyCleanTextToast);
+                          } catch {
+                            showToast(t.clipboardDenied);
+                          }
+                        }}
+                      >
+                        <Copy size={15} />
+                        {t.copyCleanTextBtn}
+                      </button>
+                    )}
                   </div>
                 </div>
 
