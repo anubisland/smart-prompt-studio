@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
-import { Palette, Type, Check } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Palette, Type, Check, Eye } from 'lucide-react';
 import {
   THEMES,
   FONT_OPTIONS,
   SIZE_PRESETS,
-  getRecommendedThemes
+  getRecommendedThemes,
+  getThemeById
 } from '../skills/themeLibrary';
+import { buildBackdropSvg, svgToDataUri } from '../skills/backdropRenderer';
 
 export default function DesignStudioBar({
   workflowId,
@@ -29,6 +31,34 @@ export default function DesignStudioBar({
         : filterTab === 'all'
           ? THEMES
           : recommended;
+
+  // Memoize real SVG backdrop thumbnails for visible themes
+  const thumbnailsMap = useMemo(() => {
+    const map = new Map();
+    visibleThemes.forEach((th) => {
+      map.set(
+        th.id,
+        svgToDataUri(buildBackdropSvg(th, { isCover: false, width: 640, height: 360 }))
+      );
+    });
+    return map;
+  }, [visibleThemes]);
+
+  const activeTheme = getThemeById(designConfig.themeId);
+  const activePreviewBg = useMemo(
+    () => svgToDataUri(buildBackdropSvg(activeTheme, { isCover: false, width: 800, height: 450 })),
+    [activeTheme]
+  );
+  const activeCoverBg = useMemo(
+    () => svgToDataUri(buildBackdropSvg(activeTheme, { isCover: true, width: 800, height: 450 })),
+    [activeTheme]
+  );
+
+  const fontFamily = `'${designConfig.font || 'Cairo'}', 'Cairo', sans-serif`;
+  const headingPreset =
+    SIZE_PRESETS.heading.find((s) => s.id === designConfig.headingSize) || SIZE_PRESETS.heading[1];
+  const bodyPreset =
+    SIZE_PRESETS.body.find((s) => s.id === designConfig.bodySize) || SIZE_PRESETS.body[1];
 
   return (
     <div className={`design-studio-panel ${compact ? 'compact' : ''}`}>
@@ -70,52 +100,128 @@ export default function DesignStudioBar({
         </div>
       </div>
 
-      <div className="themes-grid">
+      {/* LIVE VISUAL GALLERY WITH REAL 16:9 BACKDROP & FRAME THUMBNAILS */}
+      <div className="themes-visual-grid">
         {visibleThemes.map((theme) => {
           const isSelected = designConfig.themeId === theme.id;
+          const thumbUrl = thumbnailsMap.get(theme.id);
           return (
             <button
               key={theme.id}
               type="button"
-              className={`theme-chip-card ${isSelected ? 'selected' : ''}`}
+              className={`theme-visual-card ${isSelected ? 'selected' : ''}`}
               onClick={() => onChange({ ...designConfig, themeId: theme.id })}
             >
               <div
-                className="theme-mini-preview"
+                className="theme-visual-thumb"
                 style={{
-                  background: theme.colors.bg,
-                  borderColor: theme.colors.border
+                  backgroundImage: `url("${thumbUrl}")`
                 }}
               >
-                <span
-                  className="theme-mini-header"
+                <div
+                  className="thumb-mini-title"
                   style={{
-                    background: theme.colors.primary,
+                    background:
+                      theme.frameStyle === 'minimal-top'
+                        ? 'transparent'
+                        : `${theme.colors.primary}E0`,
+                    color:
+                      theme.frameStyle === 'minimal-top' ? theme.colors.primary : '#FFFFFF',
                     borderBottomColor: theme.colors.accent
                   }}
-                />
-                <span
-                  className="theme-mini-bar"
-                  style={{ background: theme.colors.accent }}
-                />
-                <span
-                  className="theme-mini-line"
-                  style={{ background: theme.colors.muted }}
-                />
+                >
+                  {lang === 'ar' ? 'عنوان نموذجي' : 'Sample Title'}
+                </div>
+                {isSelected && (
+                  <span className="theme-check-dot">
+                    <Check size={12} />
+                  </span>
+                )}
               </div>
-              <div className="theme-chip-meta">
+              <div className="theme-visual-caption">
                 <strong>{theme.name[lang]}</strong>
                 {!compact && <span>{theme.desc[lang]}</span>}
               </div>
-              {isSelected && (
-                <span className="theme-check-dot">
-                  <Check size={12} />
-                </span>
-              )}
             </button>
           );
         })}
       </div>
+
+      {/* LIVE SELECTED THEME PREVIEW (COVER + CONTENT SLIDE) IN STEP 2 */}
+      {!compact && (
+        <div className="live-theme-showcase">
+          <div className="live-showcase-label">
+            <Eye size={15} />
+            <span>
+              {lang === 'ar'
+                ? `معاينة حية للقالب المختار: ${activeTheme.name.ar}`
+                : `Live Preview of Selected Theme: ${activeTheme.name.en}`}
+            </span>
+          </div>
+          <div className="live-showcase-pair">
+            {/* Cover Preview */}
+            <div
+              className="live-mini-slide"
+              style={{
+                backgroundImage: `url("${activeCoverBg}")`,
+                fontFamily
+              }}
+            >
+              <span className="live-mini-badge" style={{ color: activeTheme.colors.accent }}>
+                ANUBISLAND
+              </span>
+              <strong
+                style={{
+                  color: '#FFFFFF',
+                  fontSize: `calc(1.08rem * ${headingPreset.cssScale})`
+                }}
+              >
+                {lang === 'ar' ? 'شريحة الغلاف / الترويسة' : 'Cover / Title Slide'}
+              </strong>
+              <span style={{ color: 'rgba(255,255,255,0.85)', fontSize: `${bodyPreset.cssPx - 3}px` }}>
+                {lang === 'ar'
+                  ? 'هكذا يظهر غلاف عرضك أو مستندك'
+                  : 'How your cover & title page will look'}
+              </span>
+            </div>
+
+            {/* Content Preview */}
+            <div
+              className="live-mini-slide content"
+              style={{
+                backgroundImage: `url("${activePreviewBg}")`,
+                fontFamily,
+                color: activeTheme.colors.text
+              }}
+            >
+              <div
+                className="live-mini-content-head"
+                style={{
+                  background:
+                    activeTheme.frameStyle === 'minimal-top'
+                      ? 'transparent'
+                      : `${activeTheme.colors.primary}E6`,
+                  color:
+                    activeTheme.frameStyle === 'minimal-top'
+                      ? activeTheme.colors.primary
+                      : '#FFFFFF',
+                  borderBottomColor: activeTheme.colors.accent,
+                  fontSize: `calc(0.9rem * ${headingPreset.cssScale})`
+                }}
+              >
+                {lang === 'ar' ? 'عنوان شريحة المحتوى' : 'Content Slide Heading'}
+              </div>
+              <div
+                className="live-mini-content-body"
+                style={{ fontSize: `${bodyPreset.cssPx - 3}px` }}
+              >
+                <div>◆ {lang === 'ar' ? 'النقطة الأولى مع الخلفية والإطار الفعلي' : 'First key point over real backdrop'}</div>
+                <div>◆ {lang === 'ar' ? 'معاينة فورية للخط وحجم النص المختار' : 'Live preview of chosen font & size'}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Typography & Sizes Row */}
       <div className="typo-controls-row">
