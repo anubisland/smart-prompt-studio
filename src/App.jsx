@@ -902,17 +902,6 @@ export default function App() {
               </div>
             )}
 
-            {/* DESIGN STUDIO: 16 THEMES & FRAMES + FONTS & SIZES FOR ALL 8 CARDS */}
-            <div className="form-block">
-              <DesignStudioBar
-                workflowId={selectedWorkflow.id}
-                designConfig={designConfig}
-                onChange={setDesignConfig}
-                lang={lang}
-                t={t}
-              />
-            </div>
-
             <div className="form-block">
               <span className="form-label">{t.outputLangLabel}</span>
               <div className="options-wrap">
