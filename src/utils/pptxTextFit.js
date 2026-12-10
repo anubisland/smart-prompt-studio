@@ -1,0 +1,21 @@
+// Picks a font size that keeps bullet text inside its PowerPoint box.
+// PowerPoint's own "shrink on overflow" is only applied once the user edits
+// the slide, so a long AI paragraph used to spill out of the frame on open.
+
+const AVG_CHAR_EM = 0.52; // average glyph width in em; fits Arabic and Latin body fonts
+const LINE_HEIGHT = 1.25;
+
+function linesNeeded(text, fontPt, widthIn) {
+  const charsPerLine = Math.max(8, Math.floor((widthIn * 72) / (fontPt * AVG_CHAR_EM)));
+  return Math.max(1, Math.ceil(text.length / charsPerLine));
+}
+
+export function fitFontSize(items, { widthIn, heightIn, maxPt, minPt = 11, paraSpacePt = 12 }) {
+  const usableWidth = widthIn - 0.45; // bullet glyph + margins
+  for (let pt = maxPt; pt > minPt; pt--) {
+    const lines = items.reduce((n, text) => n + linesNeeded(text, pt, usableWidth), 0);
+    const heightPt = lines * pt * LINE_HEIGHT + Math.max(0, items.length - 1) * paraSpacePt;
+    if (heightPt <= heightIn * 72) return pt;
+  }
+  return minPt;
+}

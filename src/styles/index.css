@@ -2563,3 +2563,31 @@ html[dir='rtl'] .model-card:hover {
 .slide-notes-box[dir='rtl'] {
   letter-spacing: normal;
 }
+
+/* Slide editor: text fields first, design controls folded below them */
+.slide-notes-box:has(> .slide-edit-design) { display: flex; flex-direction: column; }
+.slide-edit-design { order: 2; margin: 4px 0 12px; }
+.slide-notes-box:has(> .slide-edit-design) > :not(.slide-edit-design):not(strong) { order: 1; }
+.slide-edit-design > summary { cursor: pointer; font-weight: 700; font-size: 0.86rem; padding: 6px 0; }
+.slide-edit-design[open] > summary { margin-bottom: 10px; }
+
+/* Document view artwork: a top band at the art's own aspect, fading out */
+.themed-doc.doc-artwork-frame { position: relative; overflow: hidden; }
+.doc-art-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 16 / 9;
+  background-size: 100% auto;
+  background-position: top center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 0;
+}
+.doc-art-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 0%, transparent 18%, var(--doc-bg) 45%);
+}
+.themed-doc.doc-artwork-frame > :not(.doc-art-band) { position: relative; z-index: 1; }

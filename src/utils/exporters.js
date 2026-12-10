@@ -16,6 +16,7 @@ import PptxGenJS from 'pptxgenjs';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { brandFooter, brandKicker, slideFooter } from './bidiText';
+import { fitFontSize } from './pptxTextFit';
 import { parseInlineTokens, stripMarkdown } from './markdownParser';
 import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
 import { renderBackdropPngDataUrl } from '../skills/backdropRenderer';
@@ -783,12 +784,17 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
             : isArabic
               ? 'right'
               : 'left';
+        const bulletFontSize = fitFontSize(itemsList, {
+          widthIn: 7.4,
+          heightIn: 2.6,
+          maxPt: Math.max(14, bodyPreset.pptxPt + autoBoost)
+        });
         const bulletObjects = itemsList.map((b) => ({
           text: b,
           options: {
             bullet: { code: '25C6', color: accentHex },
             fontFace,
-            fontSize: Math.max(14, bodyPreset.pptxPt + autoBoost),
+            fontSize: bulletFontSize,
             color: textHex,
             breakLine: true,
             paraSpaceAfter: 12,
