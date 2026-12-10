@@ -15,6 +15,7 @@ import {
 import PptxGenJS from 'pptxgenjs';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
+import { brandFooter, brandKicker, slideFooter } from './bidiText';
 import { parseInlineTokens, stripMarkdown } from './markdownParser';
 import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
 import { renderBackdropPngDataUrl } from '../skills/backdropRenderer';
@@ -123,7 +124,7 @@ export async function exportToDocx(parsed, { workflowTitle, designConfig }) {
                   spacing: { after: 80 },
                   children: [
                     new TextRun({
-                      text: `ANUBISLAND • ${workflowTitle}`,
+                      text: brandKicker(workflowTitle, isArabic),
                       font,
                       size: 18,
                       bold: true,
@@ -376,7 +377,7 @@ export async function exportToDocx(parsed, { workflowTitle, designConfig }) {
       border: { top: { style: BorderStyle.SINGLE, size: 6, color: 'E2E8F0' } },
       children: [
         new TextRun({
-          text: 'Anubisland • جسر البرومبت الذكي | Smart Prompt Bridge',
+          text: brandFooter(isArabic),
           font,
           size: 18,
           color: '64748B',
@@ -447,7 +448,7 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         slide.addShape(pptx.ShapeType.rect, { x: 0.6, y: 4.92, w: 8.8, h: 0.03, fill: { color: accentHex } });
       }
 
-      slide.addText(`ANUBISLAND • ${workflowTitle}`, {
+      slide.addText(brandKicker(workflowTitle, isArabic), {
         x: 0.9,
         y: 1.05,
         w: 8.2,
@@ -491,7 +492,7 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         });
       }
 
-      slide.addText('Smart Prompt Bridge | جسر البرومبت الذكي', {
+      slide.addText(brandFooter(isArabic), {
         x: 0.9,
         y: 4.55,
         w: 8.2,
@@ -808,7 +809,7 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         });
       }
 
-      slide.addText(`${idx + 1} / ${slides.length}  •  Anubisland Smart Prompt Bridge`, {
+      slide.addText(slideFooter(idx + 1, slides.length, isArabic), {
         x: 0.6,
         y: 5.18,
         w: 8.8,
@@ -834,6 +835,35 @@ export async function exportToPptx(slides, options) {
   const { blob, fileName } = await buildPptxBlob(slides, options);
   triggerDownload(blob, fileName);
   return { blob, fileName };
+}
+
+// One landscape page per slide, each page sized to the slide's own aspect so
+// nothing is cropped or stretched. The viewer returns to the slide it was on.
+export async function exportSlidesToPdf({ control, getElement, title }) {
+  const startIdx = control.current;
+  let pdf = null;
+  try {
+    for (let i = 0; i < control.count; i++) {
+      await control.show(i);
+      const canvas = await html2canvas(getElement(), {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#FFFFFF',
+        logging: false
+      });
+      const pageW = 297; // A4 landscape width in mm
+      const pageH = (canvas.height * pageW) / canvas.width;
+      if (!pdf) {
+        pdf = new jsPDF({ orientation: 'l', unit: 'mm', format: [pageW, pageH] });
+      } else {
+        pdf.addPage([pageW, pageH], 'l');
+      }
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageW, pageH, undefined, 'FAST');
+    }
+  } finally {
+    await control.show(startIdx);
+  }
+  if (pdf) pdf.save(`${sanitizeFilename(title)}.pdf`);
 }
 
 export async function exportToPdf(element, title) {

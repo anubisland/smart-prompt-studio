@@ -46,6 +46,7 @@ function InlineRichText({ text, accentColor }) {
 
 export default function StudioPreview({
   previewRef,
+  slideControlRef,
   parsed,
   slides,
   rawText,
@@ -80,6 +81,24 @@ export default function StudioPreview({
     SIZE_PRESETS.body.find((s) => s.id === designConfig?.bodySize) || SIZE_PRESETS.body[1];
 
   const safeSlideIdx = slides.length ? Math.min(slideIdx, slides.length - 1) : 0;
+
+  // Lets the PDF export step through every slide: it shows slide i, waits for
+  // the frame to paint, and photographs previewRef.
+  useEffect(() => {
+    if (!slideControlRef) return undefined;
+    slideControlRef.current = {
+      count: slides.length,
+      current: safeSlideIdx,
+      show: (i) =>
+        new Promise((resolve) => {
+          setSlideIdx(i);
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        })
+    };
+    return () => {
+      slideControlRef.current = null;
+    };
+  }, [slideControlRef, slides.length, safeSlideIdx]);
   const activeSlide = slides[safeSlideIdx];
   const contentDir = parsed.isArabic ? 'rtl' : 'ltr';
   const hasArtwork = Boolean(theme.backdropImage);

@@ -2552,3 +2552,14 @@ html[dir='rtl'] .model-card:hover {
 .book-chip.active { outline: 2px solid #1d5fd6; outline-offset: 1px; }
 .book-chip:disabled { opacity: 0.45; cursor: not-allowed; }
 .book-step-title { margin: 0 0 6px; font-size: 1rem; }
+
+/* Arabic letters must join; any letter-spacing splits them apart, both on
+   screen and (worse) in html2canvas captures used for PDF/PNG export. */
+[dir='rtl'] .doc-banner-kicker,
+[dir='rtl'].slide-frame *,
+[dir='rtl'].slide-frame,
+[dir='rtl'].themed-doc *,
+.present-notes-bar[dir='rtl'],
+.slide-notes-box[dir='rtl'] {
+  letter-spacing: normal;
+}

@@ -24,6 +24,7 @@ export default function StepStudio({
   parsedDoc,
   parsedSlides,
   previewRef,
+  slideControlRef,
   selectedWorkflow,
   setAiResponse,
   setDesignConfig,
@@ -364,6 +365,7 @@ export default function StepStudio({
           {/* LIVE FORMATTED PREVIEW */}
           <StudioPreview
             previewRef={previewRef}
+            slideControlRef={slideControlRef}
             parsed={parsedDoc}
             slides={parsedSlides}
             rawText={aiResponse}

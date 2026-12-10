@@ -73,6 +73,7 @@ export default function App() {
   const [installPromptEvent, setInstallPromptEvent] = useState(null);
 
   const previewRef = useRef(null);
+  const slideControlRef = useRef(null);
   const fileInputRef = useRef(null);
   const toastTimerRef = useRef(null);
 
@@ -379,7 +380,7 @@ export default function App() {
     try {
       // The Word/PowerPoint/PDF libraries are ~1 MB, so they load on the
       // first export instead of with the page.
-      const { buildPptxBlob, exportToDocx, exportToPdf, exportToPng, exportToPptx } = await import(
+      const { buildPptxBlob, exportToDocx, exportToPdf, exportSlidesToPdf, exportToPng, exportToPptx } = await import(
         './utils/exporters'
       );
       const wfTitle = selectedWorkflow.title[parsedDoc.isArabic ? 'ar' : 'en'];
@@ -421,6 +422,13 @@ export default function App() {
         setTimeout(() => URL.revokeObjectURL(url), 1500);
         showToast(t.gSlidesToast);
         return;
+      } else if (type === 'pdf' && viewMode === 'slides' && slideControlRef.current) {
+        // Slide view: one landscape page per slide, not just the visible one.
+        await exportSlidesToPdf({
+          control: slideControlRef.current,
+          getElement: () => previewRef.current,
+          title: parsedDoc.title || wfTitle
+        });
       } else if (type === 'pdf' && previewRef.current) {
         await exportToPdf(previewRef.current, parsedDoc.title || wfTitle);
       } else if (type === 'png' && previewRef.current) {
@@ -763,6 +771,7 @@ export default function App() {
             parsedDoc={parsedDoc}
             parsedSlides={parsedSlides}
             previewRef={previewRef}
+            slideControlRef={slideControlRef}
             selectedWorkflow={selectedWorkflow}
             setAiResponse={setAiResponse}
             setDesignConfig={setDesignConfig}
