@@ -57,6 +57,14 @@ export function stripMarkdown(text = '') {
     .trim();
 }
 
+// KPI bullets ("- 38% | label") are written for slides; in a document the raw
+// pipe reads as a typo, so show them as "**38%** — label". Only a short value
+// that starts with a digit or sign qualifies, so ordinary text with a | stays.
+export function formatMetricItem(item) {
+  const m = item.match(/^([<>~+\-$€£]?\d[^|]{0,18}?)\s*\|\s*(.+)$/);
+  return m ? `**${m[1].trim()}** — ${m[2].trim()}` : item;
+}
+
 export function parseMarkdownDocument(rawText = '') {
   // Strip [LAYOUT: ...] tags cleanly when rendering as a document
   const cleanedRaw = rawText
@@ -165,7 +173,7 @@ export function parseMarkdownDocument(rawText = '') {
     if (/^[-*•]\s+/.test(trimmed)) {
       const items = [];
       while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*•]\s+/, ''));
+        items.push(formatMetricItem(lines[i].trim().replace(/^[-*•]\s+/, '')));
         i++;
       }
       blocks.push({ type: 'ul', items });

@@ -224,7 +224,7 @@ export async function exportToDocx(parsed, { workflowTitle, designConfig }) {
             indent: isArabic ? { right: 320 } : { left: 320 },
             children: [
               new TextRun({
-                text: '◆  ',
+                text: '◆ ', // one space: Word flags a double space as a grammar error
                 font,
                 size: bodyPreset.docxHalfPt - 3,
                 color: accentHex,

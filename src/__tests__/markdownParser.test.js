@@ -104,3 +104,20 @@ describe('demo responses round-trip through the parser', () => {
     }
   }
 });
+
+describe('KPI bullets in documents', () => {
+  it('turns "value | label" into a bold value and a dash', () => {
+    const doc = parseMarkdownDocument('# T\n- 38% | تقليص الهدر\n- 1,200+ | ساعة موفّرة\n- <4 hrs | turnaround');
+    const items = doc.blocks.find((b) => b.type === 'ul').items;
+    expect(items).toEqual(['**38%** — تقليص الهدر', '**1,200+** — ساعة موفّرة', '**<4 hrs** — turnaround']);
+  });
+
+  it('leaves ordinary bullets with a pipe alone', () => {
+    const doc = parseMarkdownDocument('# T\n- Plan A | Plan B comparison');
+    expect(doc.blocks.find((b) => b.type === 'ul').items[0]).toBe('Plan A | Plan B comparison');
+  });
+
+  it('keeps slides parsing KPIs from the raw pipe', () => {
+    expect(parseSlidesFromMarkdown('# D\n---\n[LAYOUT: KPI]\n## K\n- 38% | a\n- 2 | b\n- 3 | c')[1].kpis).toHaveLength(3);
+  });
+});
