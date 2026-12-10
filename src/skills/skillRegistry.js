@@ -1,4 +1,3 @@
-import { buildSmartPrompt as buildLegacyPrompt } from '../utils/promptEngine';
 import { analyzeSourceContent } from './contentAnalyzer';
 
 export const HANDOFF_TARGETS = {
@@ -1070,29 +1069,34 @@ ${tuning}
 Start directly with \`#\` with zero conversational filler.`.trim();
 }
 
+// Optional fields that are left empty leave blank lines behind in the
+// template literals; collapse them so the prompt reads cleanly.
+function tidyPrompt(text) {
+  return text
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export function compileSkillPrompt(params) {
-  const { workflow, sourceContent, idea, outputLang, uiLang } = params;
+  return tidyPrompt(compileRawPrompt(params));
+}
 
-  if (workflow.id === 'presentations') return compilePresentationsPrompt(params);
-  if (workflow.id === 'lectures') return compileLecturesPrompt(params);
-  if (workflow.id === 'research') return compileResearchPrompt(params);
-  if (workflow.id === 'business') return compileBusinessPrompt(params);
-  if (workflow.id === 'documents') return compileDocumentsPrompt(params);
-  if (workflow.id === 'apps') return compileAppsPrompt(params);
-  if (workflow.id === 'design') return compileDesignPrompt(params);
-  if (workflow.id === 'content') return compileContentPrompt(params);
+const SKILL_COMPILERS = {
+  presentations: compilePresentationsPrompt,
+  lectures: compileLecturesPrompt,
+  research: compileResearchPrompt,
+  business: compileBusinessPrompt,
+  documents: compileDocumentsPrompt,
+  apps: compileAppsPrompt,
+  design: compileDesignPrompt,
+  content: compileContentPrompt
+};
 
-  const enrichedIdea = sourceContent
-    ? `${idea.trim() ? `${idea.trim()}\n\n` : ''}${
-        outputLang === 'en' ? 'Reference Source Material:\n' : 'المادة المرجعية المرفقة للتحويل:\n'
-      }${sourceContent.trim()}`
-    : idea;
-
-  return buildLegacyPrompt({
-    workflow,
-    idea: enrichedIdea,
-    answers: params.answers,
-    outputLang,
-    uiLang
-  });
+function compileRawPrompt(params) {
+  const compile = SKILL_COMPILERS[params.workflow.id];
+  if (!compile) {
+    throw new Error(`No prompt skill registered for workflow "${params.workflow.id}"`);
+  }
+  return compile(params);
 }

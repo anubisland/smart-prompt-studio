@@ -1,4 +1,7 @@
 export function detectIsArabic(text = '') {
+  // Fenced code (e.g. English image-generation prompts inside an Arabic brief)
+  // says nothing about the document's reading direction, so leave it out.
+  text = text.replace(/```[\s\S]*?(```|$)/g, '');
   const arabicChars = (text.match(/[\u0600-\u06FF]/g) || []).length;
   const latinChars = (text.match(/[A-Za-z]/g) || []).length;
   return arabicChars >= latinChars;
@@ -52,6 +55,14 @@ export function stripMarkdown(text = '') {
     .replace(/\*([^*]+)\*/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .trim();
+}
+
+// KPI bullets ("- 38% | label") are written for slides; in a document the raw
+// pipe reads as a typo, so show them as "**38%** — label". Only a short value
+// that starts with a digit or sign qualifies, so ordinary text with a | stays.
+export function formatMetricItem(item) {
+  const m = item.match(/^([<>~+\-$€£]?\d[^|]{0,18}?)\s*\|\s*(.+)$/);
+  return m ? `**${m[1].trim()}** — ${m[2].trim()}` : item;
 }
 
 export function parseMarkdownDocument(rawText = '') {
@@ -162,7 +173,7 @@ export function parseMarkdownDocument(rawText = '') {
     if (/^[-*•]\s+/.test(trimmed)) {
       const items = [];
       while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*•]\s+/, ''));
+        items.push(formatMetricItem(lines[i].trim().replace(/^[-*•]\s+/, '')));
         i++;
       }
       blocks.push({ type: 'ul', items });
@@ -220,7 +231,12 @@ export function parseSlidesFromMarkdown(rawText = '') {
   if (hasExplicitSeparators) {
     rawChunks = clean.split(/\n\s*---\s*\n/).map((c) => c.trim()).filter(Boolean);
   } else {
-    const parts = clean.split(/(?=^(?:\[LAYOUT:\s*[A-Z_]+\]|##\s+))/m).map((c) => c.trim()).filter(Boolean);
+    // Without --- separators, split on layout tags when the model used them
+    // (a tag and its ## title belong to one slide); otherwise on ## headings.
+    const boundary = /^\[LAYOUT:\s*[A-Z_]+\]/im.test(clean)
+      ? /(?=^\[LAYOUT:\s*[A-Z_]+\])/im
+      : /(?=^##\s+)/m;
+    const parts = clean.split(boundary).map((c) => c.trim()).filter(Boolean);
     rawChunks = parts.length ? parts : [clean];
   }
 

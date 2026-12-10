@@ -2524,3 +2524,70 @@ html[dir='rtl'] .model-card:hover {
     min-height: 280px;
   }
 }
+
+/* Response quality panel (studio, step 4) */
+.quality-panel { flex-direction: column; align-items: stretch; gap: 6px; }
+.quality-head { display: flex; align-items: center; gap: 6px; }
+.quality-fixed { margin: 0; font-size: 0.82rem; opacity: 0.85; }
+.quality-toggle { align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-size: 0.82rem; text-decoration: underline; cursor: pointer; }
+.quality-steps { margin: 4px 0 0; padding-inline-start: 20px; font-size: 0.86rem; line-height: 1.9; }
+.quality-list {
+  margin: 4px 0 0;
+  padding-inline-start: 4px;
+  list-style: none;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+/* Book pipeline (research, long sources) */
+.book-pipeline { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+.book-intro p { margin: 4px 0 10px; font-size: 0.88rem; opacity: 0.85; }
+.book-progress { display: flex; flex-wrap: wrap; gap: 6px; }
+.book-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  min-width: 34px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid #cbd5e1; background: #fff; font: inherit; font-size: 0.8rem; cursor: pointer;
+}
+.book-chip.done { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+.book-chip.active { outline: 2px solid #1d5fd6; outline-offset: 1px; }
+.book-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.book-step-title { margin: 0 0 6px; font-size: 1rem; }
+
+/* Arabic letters must join; any letter-spacing splits them apart, both on
+   screen and (worse) in html2canvas captures used for PDF/PNG export. */
+[dir='rtl'] .doc-banner-kicker,
+[dir='rtl'].slide-frame *,
+[dir='rtl'].slide-frame,
+[dir='rtl'].themed-doc *,
+.present-notes-bar[dir='rtl'],
+.slide-notes-box[dir='rtl'] {
+  letter-spacing: normal;
+}
+
+/* Slide editor: text fields first, design controls folded below them */
+.slide-notes-box:has(> .slide-edit-design) { display: flex; flex-direction: column; }
+.slide-edit-design { order: 2; margin: 4px 0 12px; }
+.slide-notes-box:has(> .slide-edit-design) > :not(.slide-edit-design):not(strong) { order: 1; }
+.slide-edit-design > summary { cursor: pointer; font-weight: 700; font-size: 0.86rem; padding: 6px 0; }
+.slide-edit-design[open] > summary { margin-bottom: 10px; }
+
+/* Document view artwork: a top band at the art's own aspect, fading out */
+.themed-doc.doc-artwork-frame { position: relative; overflow: hidden; }
+.doc-art-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 16 / 9;
+  background-size: 100% auto;
+  background-position: top center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 0;
+}
+.doc-art-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 0%, transparent 18%, var(--doc-bg) 45%);
+}
+.themed-doc.doc-artwork-frame > :not(.doc-art-band) { position: relative; z-index: 1; }

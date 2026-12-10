@@ -46,6 +46,7 @@ function InlineRichText({ text, accentColor }) {
 
 export default function StudioPreview({
   previewRef,
+  slideControlRef,
   parsed,
   slides,
   rawText,
@@ -62,6 +63,15 @@ export default function StudioPreview({
   const [copiedCodeIdx, setCopiedCodeIdx] = useState(null);
   const [copiedHex, setCopiedHex] = useState(null);
   const [editingSlide, setEditingSlide] = useState(false);
+  const slideEditorRef = useRef(null);
+
+  // The editor opens below the slide; bring it into view and put the cursor
+  // in the title so the user sees that editing has started.
+  useEffect(() => {
+    if (!editingSlide || !slideEditorRef.current) return;
+    slideEditorRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    slideEditorRef.current.querySelector('input[type="text"]')?.focus({ preventScroll: true });
+  }, [editingSlide]);
   const [editTitle, setEditTitle] = useState('');
   const [editBody, setEditBody] = useState('');
   const [editNotes, setEditNotes] = useState('');
@@ -80,6 +90,24 @@ export default function StudioPreview({
     SIZE_PRESETS.body.find((s) => s.id === designConfig?.bodySize) || SIZE_PRESETS.body[1];
 
   const safeSlideIdx = slides.length ? Math.min(slideIdx, slides.length - 1) : 0;
+
+  // Lets the PDF export step through every slide: it shows slide i, waits for
+  // the frame to paint, and photographs previewRef.
+  useEffect(() => {
+    if (!slideControlRef) return undefined;
+    slideControlRef.current = {
+      count: slides.length,
+      current: safeSlideIdx,
+      show: (i) =>
+        new Promise((resolve) => {
+          setSlideIdx(i);
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        })
+    };
+    return () => {
+      slideControlRef.current = null;
+    };
+  }, [slideControlRef, slides.length, safeSlideIdx]);
   const activeSlide = slides[safeSlideIdx];
   const contentDir = parsed.isArabic ? 'rtl' : 'ltr';
   const hasArtwork = Boolean(theme.backdropImage);
@@ -627,7 +655,7 @@ export default function StudioPreview({
           )}
 
           {editingSlide && (
-            <div className="slide-notes-box" style={{ marginTop: 12 }}>
+            <div ref={slideEditorRef} className="slide-notes-box" style={{ marginTop: 12 }}>
               <strong style={{ display: 'block', marginBottom: 10, color: '#0b1b3b', fontSize: '0.98rem' }}>
                 {uiLang === 'ar'
                   ? `تعديل الشريحة رقم ${safeSlideIdx + 1} (النص والخط والحجم والتخطيط)`
@@ -635,7 +663,11 @@ export default function StudioPreview({
               </strong>
 
               {/* FRAME / BACKDROP, FONT, SIZE, LAYOUT & ALIGNMENT CONTROLS RIGHT INSIDE SLIDE EDITOR */}
+              {/* Text fields come first; frame/font/layout controls are folded so
+                  the 25-theme gallery does not push the text out of view. */}
               {onChangeDesign && (
+                <details className="slide-edit-design">
+                  <summary>{uiLang === 'ar' ? 'الإطار والخط والتخطيط (اختياري)' : 'Frame, font & layout (optional)'}</summary>
                 <div style={{ marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <DesignStudioBar
                     workflowId={workflow.id}
@@ -706,6 +738,7 @@ export default function StudioPreview({
                     </div>
                   </div>
                 </div>
+                </details>
               )}
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12 }}>
@@ -796,15 +829,21 @@ export default function StudioPreview({
       }`}
       style={{
         ...themeVars,
+        '--doc-bg': c.bg,
         fontFamily,
-        backgroundImage: hasArtwork ? `url("${theme.backdropImage}")` : 'none',
         backgroundColor: c.bg,
-        backgroundSize: '100% 100%',
-        backgroundPosition: 'center',
         borderColor: c.border,
         color: c.text
       }}
     >
+      {/* Slide artwork is 16:9; stretched over a long document its frame lines
+          ran through the text. Show it at its own aspect as a top band that
+          fades into the page instead. */}
+      {hasArtwork && (
+        <div className="doc-art-band" aria-hidden="true" style={{ backgroundImage: `url("${theme.backdropImage}")` }}>
+          <div className="doc-art-fade" />
+        </div>
+      )}
       <div
         className="doc-banner"
         style={

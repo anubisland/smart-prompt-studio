@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import {
+  detectIsArabic,
+  parseMarkdownDocument,
+  parseSlidesFromMarkdown
+} from '../utils/markdownParser';
+import { WORKFLOWS } from '../data/workflows';
+
+const DECK = `[LAYOUT: COVER]
+# التحول الرقمي
+خطة عام 2027
+---
+[LAYOUT: KPI]
+## أثر السنة الأولى
+- 38% | تقليص الوقت المهدر
+- 4 ساعات | متوسط إنجاز الطلب
+- 1,200+ | ساعة موفّرة شهرياً
+> ملاحظات المتحدث: هذه الأرقام هي العائد المباشر.
+---
+[LAYOUT: TWO_COL]
+## الوضع الحالي مقابل المستهدف
+### الآن
+- إجراءات يدوية
+### بعد التحول
+- أتمتة كاملة
+---
+[LAYOUT: TABLE]
+## مقارنة
+| البند | قبل | بعد |
+| --- | --- | --- |
+| الوقت | 4 أيام | 4 ساعات |`;
+
+describe('parseSlidesFromMarkdown — layout contract', () => {
+  const slides = parseSlidesFromMarkdown(DECK);
+
+  it('splits on --- separators', () => {
+    expect(slides).toHaveLength(4);
+  });
+
+  it('reads the cover title and subtitle', () => {
+    expect(slides[0]).toMatchObject({ layout: 'COVER', title: 'التحول الرقمي', subtitle: 'خطة عام 2027' });
+  });
+
+  it('parses KPI rows and strips the speaker-notes label', () => {
+    expect(slides[1].layout).toBe('KPI');
+    expect(slides[1].kpis[0]).toEqual({ metric: '38%', label: 'تقليص الوقت المهدر' });
+    expect(slides[1].notes).toBe('هذه الأرقام هي العائد المباشر.');
+  });
+
+  it('parses two columns', () => {
+    expect(slides[2].layout).toBe('TWO_COL');
+    expect(slides[2].columns.map((c) => c.heading)).toEqual(['الآن', 'بعد التحول']);
+  });
+
+  it('parses a table and drops the separator row', () => {
+    expect(slides[3].table.headers).toEqual(['البند', 'قبل', 'بعد']);
+    expect(slides[3].table.rows).toEqual([['الوقت', '4 أيام', '4 ساعات']]);
+  });
+
+  it('marks Arabic decks', () => {
+    expect(slides.every((s) => s.isArabic)).toBe(true);
+  });
+});
+
+describe('parseSlidesFromMarkdown — tolerant input', () => {
+  it('splits on layout tags when the model forgot --- separators', () => {
+    const slides = parseSlidesFromMarkdown('[LAYOUT: COVER]\n# Title\n[LAYOUT: BULLETS]\n## Two\n- a\n- b');
+    expect(slides).toHaveLength(2);
+    expect(slides[1].bullets).toEqual(['a', 'b']);
+  });
+
+  it('accepts Windows line endings', () => {
+    expect(parseSlidesFromMarkdown('# A\r\n---\r\n## B\r\n- x')).toHaveLength(2);
+  });
+
+  it('returns [] for empty input', () => {
+    expect(parseSlidesFromMarkdown('   ')).toEqual([]);
+  });
+
+  it('falls back to a numbered title when a slide has none', () => {
+    const slides = parseSlidesFromMarkdown('# Deck\n---\n- only a bullet\n- another');
+    expect(slides[1].title).toBe('Slide 2');
+  });
+});
+
+describe('parseMarkdownDocument', () => {
+  it('takes the first H1 as title and hides layout tags', () => {
+    const doc = parseMarkdownDocument('[LAYOUT: COVER]\n# Title\nSub line\n## Section\n- point');
+    expect(doc.title).toBe('Title');
+    expect(doc.subtitle).toBe('Sub line');
+    expect(JSON.stringify(doc.blocks)).not.toContain('LAYOUT');
+  });
+});
+
+describe('demo responses round-trip through the parser', () => {
+  for (const wf of WORKFLOWS) {
+    for (const lang of ['ar', 'en']) {
+      it(`${wf.id} (${lang}) has a title and content`, () => {
+        const doc = parseMarkdownDocument(wf.demoResponse[lang]);
+        expect(doc.title).toBeTruthy();
+        expect(doc.blocks.length).toBeGreaterThan(0);
+        expect(detectIsArabic(wf.demoResponse[lang])).toBe(lang === 'ar');
+      });
+    }
+  }
+});
+
+describe('KPI bullets in documents', () => {
+  it('turns "value | label" into a bold value and a dash', () => {
+    const doc = parseMarkdownDocument('# T\n- 38% | تقليص الهدر\n- 1,200+ | ساعة موفّرة\n- <4 hrs | turnaround');
+    const items = doc.blocks.find((b) => b.type === 'ul').items;
+    expect(items).toEqual(['**38%** — تقليص الهدر', '**1,200+** — ساعة موفّرة', '**<4 hrs** — turnaround']);
+  });
+
+  it('leaves ordinary bullets with a pipe alone', () => {
+    const doc = parseMarkdownDocument('# T\n- Plan A | Plan B comparison');
+    expect(doc.blocks.find((b) => b.type === 'ul').items[0]).toBe('Plan A | Plan B comparison');
+  });
+
+  it('keeps slides parsing KPIs from the raw pipe', () => {
+    expect(parseSlidesFromMarkdown('# D\n---\n[LAYOUT: KPI]\n## K\n- 38% | a\n- 2 | b\n- 3 | c')[1].kpis).toHaveLength(3);
+  });
+});
