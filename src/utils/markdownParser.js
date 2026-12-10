@@ -1,4 +1,7 @@
 export function detectIsArabic(text = '') {
+  // Fenced code (e.g. English image-generation prompts inside an Arabic brief)
+  // says nothing about the document's reading direction, so leave it out.
+  text = text.replace(/```[\s\S]*?(```|$)/g, '');
   const arabicChars = (text.match(/[\u0600-\u06FF]/g) || []).length;
   const latinChars = (text.match(/[A-Za-z]/g) || []).length;
   return arabicChars >= latinChars;
@@ -220,7 +223,12 @@ export function parseSlidesFromMarkdown(rawText = '') {
   if (hasExplicitSeparators) {
     rawChunks = clean.split(/\n\s*---\s*\n/).map((c) => c.trim()).filter(Boolean);
   } else {
-    const parts = clean.split(/(?=^(?:\[LAYOUT:\s*[A-Z_]+\]|##\s+))/m).map((c) => c.trim()).filter(Boolean);
+    // Without --- separators, split on layout tags when the model used them
+    // (a tag and its ## title belong to one slide); otherwise on ## headings.
+    const boundary = /^\[LAYOUT:\s*[A-Z_]+\]/im.test(clean)
+      ? /(?=^\[LAYOUT:\s*[A-Z_]+\])/im
+      : /(?=^##\s+)/m;
+    const parts = clean.split(boundary).map((c) => c.trim()).filter(Boolean);
     rawChunks = parts.length ? parts : [clean];
   }
 

@@ -2524,3 +2524,31 @@ html[dir='rtl'] .model-card:hover {
     min-height: 280px;
   }
 }
+
+/* Response quality panel (studio, step 4) */
+.quality-panel { flex-direction: column; align-items: stretch; gap: 6px; }
+.quality-head { display: flex; align-items: center; gap: 6px; }
+.quality-fixed { margin: 0; font-size: 0.82rem; opacity: 0.85; }
+.quality-toggle { align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-size: 0.82rem; text-decoration: underline; cursor: pointer; }
+.quality-steps { margin: 4px 0 0; padding-inline-start: 20px; font-size: 0.86rem; line-height: 1.9; }
+.quality-list {
+  margin: 4px 0 0;
+  padding-inline-start: 4px;
+  list-style: none;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+/* Book pipeline (research, long sources) */
+.book-pipeline { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+.book-intro p { margin: 4px 0 10px; font-size: 0.88rem; opacity: 0.85; }
+.book-progress { display: flex; flex-wrap: wrap; gap: 6px; }
+.book-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  min-width: 34px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid #cbd5e1; background: #fff; font: inherit; font-size: 0.8rem; cursor: pointer;
+}
+.book-chip.done { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+.book-chip.active { outline: 2px solid #1d5fd6; outline-offset: 1px; }
+.book-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.book-step-title { margin: 0 0 6px; font-size: 1rem; }
