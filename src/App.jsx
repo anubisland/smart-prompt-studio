@@ -15,13 +15,6 @@ import { APP_VERSION } from './config/version';
 import { parseMarkdownDocument, parseSlidesFromMarkdown } from './utils/markdownParser';
 import { checkResponse } from './quality/responseCheck';
 import { countWords } from './books/bookSplitter';
-import {
-  buildPptxBlob,
-  exportToDocx,
-  exportToPdf,
-  exportToPng,
-  exportToPptx
-} from './utils/exporters';
 import { getDefaultThemeForWorkflow, getThemeById } from './skills/themeLibrary';
 import { analyzeSourceContent, extractTextFromUploadedFile } from './skills/contentAnalyzer';
 import {
@@ -384,6 +377,11 @@ export default function App() {
     if (!aiResponse.trim()) return;
     setExportingType(type);
     try {
+      // The Word/PowerPoint/PDF libraries are ~1 MB, so they load on the
+      // first export instead of with the page.
+      const { buildPptxBlob, exportToDocx, exportToPdf, exportToPng, exportToPptx } = await import(
+        './utils/exporters'
+      );
       const wfTitle = selectedWorkflow.title[parsedDoc.isArabic ? 'ar' : 'en'];
       if (type === 'docx') {
         await exportToDocx(parsedDoc, { workflowTitle: wfTitle, designConfig });

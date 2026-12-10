@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { detectIsArabic, stripMarkdown } from '../utils/markdownParser';
 
 export function analyzeSourceContent(rawText = '') {
@@ -52,6 +51,7 @@ export async function extractTextFromUploadedFile(file) {
 
   if (name.endsWith('.docx')) {
     const buffer = await file.arrayBuffer();
+    const { default: JSZip } = await import('jszip'); // only needed for .docx uploads
     const zip = await JSZip.loadAsync(buffer);
     const docXmlFile = zip.file('word/document.xml');
     if (!docXmlFile) {
