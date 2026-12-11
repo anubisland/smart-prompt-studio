@@ -19,3 +19,14 @@ describe('fitFontSize', () => {
     expect(fitFontSize(Array(12).fill('x'.repeat(400)), box)).toBe(11);
   });
 });
+
+import { blockWidthFor } from '../utils/pptxTextFit';
+
+describe('blockWidthFor', () => {
+  it('narrows the box to the longest short bullet', () => {
+    expect(blockWidthFor(['قصير', 'نقطة متوسطة الطول هنا'], 18, 7.4)).toBeLessThan(4);
+  });
+  it('never exceeds the full width for long bullets', () => {
+    expect(blockWidthFor(['x'.repeat(300)], 18, 7.4)).toBe(7.4);
+  });
+});

@@ -19,3 +19,12 @@ export function fitFontSize(items, { widthIn, heightIn, maxPt, minPt = 11, paraS
   }
   return minPt;
 }
+
+// Width of a text box just wide enough for the longest bullet, so a centered
+// list can be one block in the middle of the slide with its lines aligned at
+// the start, instead of every line centered on its own.
+export function blockWidthFor(items, fontPt, maxWidthIn) {
+  const longest = Math.max(0, ...items.map((t) => t.length));
+  const textIn = (longest * fontPt * AVG_CHAR_EM) / 72;
+  return Math.min(maxWidthIn, textIn + 0.75); // bullet glyph + margins
+}
