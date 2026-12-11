@@ -6,7 +6,8 @@ import { buildRepairPrompt } from '../quality/repairPrompt';
 const STATUS_STYLE = {
   clean: { bg: '#ecfdf5', border: '#6ee7b7', color: '#065f46' },
   minorNotes: { bg: '#f8fafc', border: '#cbd5e1', color: '#334155' },
-  needsAi: { bg: '#fff7ed', border: '#fdba74', color: '#7c2d12' }
+  needsAi: { bg: '#fff7ed', border: '#fdba74', color: '#7c2d12' },
+  unformatted: { bg: '#fff7ed', border: '#fdba74', color: '#7c2d12' }
 };
 
 // Tells the user, in plain words, what the studio already fixed and — only when
@@ -32,7 +33,7 @@ export default function QualityPanel({ check, modelName, lang, t, showToast }) {
       style={{ background: style.bg, borderColor: style.border, color: style.color }}
     >
       <div className="quality-head">
-        {status === 'needsAi' ? <Wand2 size={16} /> : <CheckCircle2 size={16} />}
+        {status === 'needsAi' || status === 'unformatted' ? <Wand2 size={16} /> : <CheckCircle2 size={16} />}
         <strong>{t[`quality_${status}`]}</strong>
       </div>
 
@@ -40,6 +41,29 @@ export default function QualityPanel({ check, modelName, lang, t, showToast }) {
         <p className="quality-fixed">
           {t.qualityAutoFixed}: {fixes.map((code) => describeFix(code, lang)).join(' • ')}
         </p>
+      )}
+
+      {status === 'unformatted' && (
+        <>
+          <ol className="quality-steps">
+            <li>{t.unformattedStepCopy.replace('{model}', modelName)}</li>
+            <li>{t.unformattedStepPaste}</li>
+          </ol>
+          {check.blockingCount > 0 && (
+            <>
+              <p className="quality-fixed">{t.unformattedThenRepair}</p>
+              <ul className="quality-list">
+                {issues.map((issue, idx) => (
+                  <li key={`${issue.code}-${idx}`}>• {describeIssue(issue, lang)}</li>
+                ))}
+              </ul>
+              <button type="button" className="btn btn-ghost" style={{ padding: '6px 12px', fontSize: '0.8rem' }} onClick={copyRepairRequest}>
+                <Copy size={14} />
+                {t.copyRepairPromptBtn}
+              </button>
+            </>
+          )}
+        </>
       )}
 
       {status === 'needsAi' && (

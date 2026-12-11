@@ -10,12 +10,17 @@ function linesNeeded(text, fontPt, widthIn) {
   return Math.max(1, Math.ceil(text.length / charsPerLine));
 }
 
-export function fitFontSize(items, { widthIn, heightIn, maxPt, minPt = 11, paraSpacePt = 12 }) {
-  const usableWidth = widthIn - 0.45; // bullet glyph + margins
+// Estimated height in points of paragraphs set at fontPt in a box whose text
+// area is widthIn wide. Also used by the tests that inspect exported slides.
+export function textHeightPt(items, fontPt, widthIn, paraSpacePt = 0) {
+  const lines = items.reduce((n, text) => n + linesNeeded(text, fontPt, widthIn), 0);
+  return lines * fontPt * LINE_HEIGHT + Math.max(0, items.length - 1) * paraSpacePt;
+}
+
+export function fitFontSize(items, { widthIn, heightIn, maxPt, minPt = 11, paraSpacePt = 12, insetIn = 0.45 }) {
+  const usableWidth = widthIn - insetIn; // bullet glyph + margins
   for (let pt = maxPt; pt > minPt; pt--) {
-    const lines = items.reduce((n, text) => n + linesNeeded(text, pt, usableWidth), 0);
-    const heightPt = lines * pt * LINE_HEIGHT + Math.max(0, items.length - 1) * paraSpacePt;
-    if (heightPt <= heightIn * 72) return pt;
+    if (textHeightPt(items, pt, usableWidth, paraSpacePt) <= heightIn * 72) return pt;
   }
   return minPt;
 }

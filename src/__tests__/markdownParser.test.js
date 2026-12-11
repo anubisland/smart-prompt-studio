@@ -121,3 +121,15 @@ describe('KPI bullets in documents', () => {
     expect(parseSlidesFromMarkdown('# D\n---\n[LAYOUT: KPI]\n## K\n- 38% | a\n- 2 | b\n- 3 | c')[1].kpis).toHaveLength(3);
   });
 });
+
+describe('parseMarkdownDocument — ragged input', () => {
+  it('does not hang on a table row without a closing pipe', () => {
+    const doc = parseMarkdownDocument('# T\n| a | b\n|---|---|\n| 1 | 2 | 3 |');
+    expect(doc.blocks).toEqual([{ type: 'table', headers: ['a', 'b', ''], rows: [['1', '2', '3']] }]);
+  });
+
+  it('does not hang on a line that only looks like a block start', () => {
+    const doc = parseMarkdownDocument('# T\n---note');
+    expect(doc.blocks).toEqual([{ type: 'paragraph', text: '---note' }]);
+  });
+});

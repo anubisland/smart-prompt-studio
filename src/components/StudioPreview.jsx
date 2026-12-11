@@ -44,6 +44,14 @@ function InlineRichText({ text, accentColor }) {
   });
 }
 
+// Long column items (AI paragraphs instead of short points) ran past the slide
+// frame; shrink the column text with the amount of text, as the bullet list does.
+function twoColFontPx(columns, basePx) {
+  const chars = columns.reduce((n, col) => n + col.items.join('').length, 0);
+  const delta = chars > 520 ? -3.5 : chars > 380 ? -2.5 : chars > 260 ? -1.5 : 0;
+  return Math.max(11.5, basePx + delta);
+}
+
 export default function StudioPreview({
   previewRef,
   slideControlRef,
@@ -387,7 +395,7 @@ export default function StudioPreview({
                     ))}
                   </div>
                 ) : layout === 'TWO_COL' && activeSlide.columns?.length >= 2 ? (
-                  <div className="slide-two-col">
+                  <div className="slide-two-col" style={{ '--col-font': `${twoColFontPx(activeSlide.columns, bodyPreset.cssPx)}px` }}>
                     {activeSlide.columns.map((col, idx) => (
                       <div
                         className="slide-col-card"
@@ -410,7 +418,7 @@ export default function StudioPreview({
                             <div
                               className="slide-bullet"
                               key={j}
-                              style={{ color: c.text, fontSize: `${bodyPreset.cssPx}px` }}
+                              style={{ color: c.text, fontSize: 'var(--col-font)' }}
                             >
                               <span className="slide-diamond" style={{ color: c.accent }}>◆</span>
                               <span>

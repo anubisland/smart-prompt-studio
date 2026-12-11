@@ -65,6 +65,25 @@ export function formatMetricItem(item) {
   return m ? `**${m[1].trim()}** — ${m[2].trim()}` : item;
 }
 
+// Splits "| a | b |" lines into rows, dropping the |---| separator. Models
+// send ragged tables (a missing closing pipe, a row with an extra cell), so
+// the header is padded to the widest row and no cell is dropped on export.
+export function parseTableLines(tableLines, cleanCell = (c) => c) {
+  const rows = tableLines
+    .map((r) =>
+      r
+        .replace(/^\|/, '')
+        .replace(/\|\s*$/, '')
+        .split('|')
+        .map((c) => cleanCell(c.trim()))
+    )
+    .filter((cells) => !cells.every((c) => /^:?-+:?$/.test(c)));
+  if (!rows.length) return null;
+  const width = Math.max(...rows.map((r) => r.length));
+  const pad = (r) => [...r, ...Array(width - r.length).fill('')];
+  return { headers: pad(rows[0]), rows: rows.slice(1).map(pad) };
+}
+
 export function parseMarkdownDocument(rawText = '') {
   // Strip [LAYOUT: ...] tags cleanly when rendering as a document
   const cleanedRaw = rawText
@@ -131,30 +150,15 @@ export function parseMarkdownDocument(rawText = '') {
       continue;
     }
 
-    // Table
-    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+    // Table (models often drop the closing pipe on some rows)
+    if (trimmed.startsWith('|')) {
       const tableLines = [];
       while (i < lines.length && lines[i].trim().startsWith('|')) {
         tableLines.push(lines[i].trim());
         i++;
       }
-      const rows = tableLines
-        .map((r) =>
-          r
-            .replace(/^\|/, '')
-            .replace(/\|$/, '')
-            .split('|')
-            .map((c) => c.trim())
-        )
-        .filter((cells) => !cells.every((c) => /^:?-+:?$/.test(c)));
-
-      if (rows.length > 0) {
-        blocks.push({
-          type: 'table',
-          headers: rows[0],
-          rows: rows.slice(1)
-        });
-      }
+      const table = parseTableLines(tableLines);
+      if (table) blocks.push({ type: 'table', ...table });
       continue;
     }
 
@@ -192,7 +196,10 @@ export function parseMarkdownDocument(rawText = '') {
     }
 
     // Paragraph
-    const paraLines = [];
+    // The first line is always consumed, so a line that looks like the start
+    // of a block but did not parse as one (e.g. "---text") cannot stall here.
+    const paraLines = [trimmed];
+    i++;
     while (
       i < lines.length &&
       lines[i].trim() &&
@@ -201,9 +208,7 @@ export function parseMarkdownDocument(rawText = '') {
       paraLines.push(lines[i].trim());
       i++;
     }
-    if (paraLines.length) {
-      blocks.push({ type: 'paragraph', text: paraLines.join(' ') });
-    }
+    blocks.push({ type: 'paragraph', text: paraLines.join(' ') });
   }
 
   if (!title) {
@@ -270,7 +275,7 @@ export function parseSlidesFromMarkdown(rawText = '') {
         columns.push(currentCol);
         continue;
       }
-      if (line.startsWith('|') && line.endsWith('|')) {
+      if (line.startsWith('|')) {
         tableLines.push(line);
         continue;
       }
@@ -315,19 +320,8 @@ export function parseSlidesFromMarkdown(rawText = '') {
     // Parse table if present
     let table = null;
     if (tableLines.length > 0) {
-      const parsedRows = tableLines
-        .map((r) =>
-          r
-            .replace(/^\|/, '')
-            .replace(/\|$/, '')
-            .split('|')
-            .map((c) => stripMarkdown(c.trim()))
-        )
-        .filter((cells) => !cells.every((c) => /^:?-+:?$/.test(c)));
-      if (parsedRows.length > 0) {
-        table = { headers: parsedRows[0], rows: parsedRows.slice(1) };
-        if (layout === 'BULLETS') layout = 'TABLE';
-      }
+      table = parseTableLines(tableLines, stripMarkdown);
+      if (table && layout === 'BULLETS') layout = 'TABLE';
     }
 
     // Parse KPI cards if KPI layout or `value | label` pattern
