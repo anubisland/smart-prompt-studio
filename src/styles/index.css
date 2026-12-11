@@ -2595,3 +2595,25 @@ html[dir='rtl'] .model-card:hover {
   background: linear-gradient(to bottom, transparent 0%, transparent 18%, var(--doc-bg) 45%);
 }
 .themed-doc.doc-artwork-frame > :not(.doc-art-band) { position: relative; z-index: 1; }
+
+/* How to bring the AI reply back (steps 3 and 4) */
+.copy-back-hint {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  font-size: 0.86rem;
+  line-height: 1.7;
+}
+
+/* Design workflow: the one next action after the brief */
+.design-next-step {
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e3a8a;
+}

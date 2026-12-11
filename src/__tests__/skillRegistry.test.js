@@ -50,3 +50,26 @@ describe('compileSkillPrompt — registry', () => {
     expect(() => compileSkillPrompt(base({ id: 'nope', questions: [] }))).toThrow(/nope/);
   });
 });
+
+describe('compileSkillPrompt — text-only reply rule', () => {
+  for (const wf of WORKFLOWS) {
+    it(`${wf.id}: ends by forbidding generated images and web content`, () => {
+      expect(compileSkillPrompt(base(wf, { outputLang: 'ar', uiLang: 'ar' }))).toMatch(/لا تولّد أي صور/);
+      expect(compileSkillPrompt(base(wf))).toMatch(/Do not generate any images/);
+    });
+  }
+});
+
+describe('design prompt asks for a single recommended image prompt', () => {
+  const wf = WORKFLOWS.find((w) => w.id === 'design');
+  it('Arabic: one prompt, no alternative or poster sections', () => {
+    const p = compileSkillPrompt(base(wf, { outputLang: 'ar', uiLang: 'ar' }));
+    expect(p).toContain('برومبتاً واحداً فقط');
+    expect(p).not.toMatch(/البرومبت البديل|برومبت الغلاف/);
+  });
+  it('English: exactly one prompt', () => {
+    const p = compileSkillPrompt(base(wf));
+    expect(p).toContain('Give exactly ONE prompt');
+    expect(p).not.toMatch(/Alternative Artistic|Cover \/ Hero/);
+  });
+});

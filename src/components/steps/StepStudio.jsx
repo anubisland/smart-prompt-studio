@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Bookmark, Check, ClipboardPaste, Copy, Download, ExternalLink, FileSpreadsheet, FileText, Image as ImageIcon, Layers, Presentation, Repeat2, Sparkles, Trash2 } from 'lucide-react';
 import DesignStudioBar from '../DesignStudioBar';
 import QualityPanel from '../QualityPanel';
+import DesignNextStep from '../DesignNextStep';
 import StudioPreview from '../StudioPreview';
 
 export default function StepStudio({
@@ -48,6 +49,7 @@ export default function StepStudio({
       <div className="section-heading" style={{ textAlign: 'start', marginBottom: 16 }}>
         <h2>{t.step4Heading}</h2>
         <p style={{ margin: 0 }}>{t.step4Sub}</p>
+        <p className="copy-back-hint">📋 {t.copyBackHint}</p>
       </div>
 
       {!aiResponse.trim() ? (
@@ -148,6 +150,10 @@ export default function StepStudio({
               </button>
             </div>
           </div>
+
+          {selectedWorkflow.id === 'design' && (
+            <DesignNextStep text={responseCheck.text} t={t} showToast={showToast} />
+          )}
 
           <QualityPanel check={responseCheck} modelName={selectedModel.name} lang={lang} t={t} showToast={showToast} />
 
