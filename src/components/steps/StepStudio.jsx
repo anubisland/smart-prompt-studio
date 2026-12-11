@@ -48,6 +48,7 @@ export default function StepStudio({
       <div className="section-heading" style={{ textAlign: 'start', marginBottom: 16 }}>
         <h2>{t.step4Heading}</h2>
         <p style={{ margin: 0 }}>{t.step4Sub}</p>
+        <p className="copy-back-hint">📋 {t.copyBackHint}</p>
       </div>
 
       {!aiResponse.trim() ? (

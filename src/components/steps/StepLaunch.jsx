@@ -30,6 +30,7 @@ export default function StepLaunch({
       <div className="section-heading" style={{ textAlign: 'start', marginBottom: 18 }}>
         <h2>{t.step3Heading}</h2>
         <p style={{ margin: 0 }}>{t.step3Sub}</p>
+        <p className="copy-back-hint">📋 {t.copyBackHint}</p>
       </div>
 
       <div className="models-grid">

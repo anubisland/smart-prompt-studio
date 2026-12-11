@@ -1078,8 +1078,18 @@ function tidyPrompt(text) {
     .trim();
 }
 
+// Chat apps generate images or pull web pictures on their own (an "icon"
+// request in ChatGPT returned renders, web photos and prompts mixed together),
+// leaving the user unsure what to copy back. Every prompt ends by asking for
+// one plain-text reply the user can copy with the chat's copy button.
+const TEXT_ONLY_RULE = {
+  ar: 'قاعدة الإخراج النهائية: اكتب ردك كاملاً نصاً فقط في رسالة واحدة. لا تولّد أي صور، ولا تبحث في الإنترنت، ولا تُدرج صوراً أو روابط. إن طُلبت برومبتات صور فاكتبها نصاً داخل كتل الكود فقط دون تنفيذها. سينسخ المستخدم ردك بزر النسخ ويلصقه في التطبيق.',
+  en: 'Final output rule: write your whole reply as plain text in a single message. Do not generate any images, do not browse the web, and do not insert images or links. If image prompts are requested, write them as text inside code blocks only; do not run them. The user will copy your reply with the copy button and paste it into the app.'
+};
+
 export function compileSkillPrompt(params) {
-  return tidyPrompt(compileRawPrompt(params));
+  const isAr = params.outputLang === 'ar' || (params.outputLang === 'both' && params.uiLang === 'ar');
+  return tidyPrompt(`${compileRawPrompt(params)}\n\n${TEXT_ONLY_RULE[isAr ? 'ar' : 'en']}`);
 }
 
 const SKILL_COMPILERS = {
