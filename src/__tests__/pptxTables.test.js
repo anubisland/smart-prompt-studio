@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { paginateTable, paginateTableSlides, trimEmptyColumns } from '../utils/pptxTables';
+
+const geo = { widthIn: 8.3, maxHeightIn: 3.4, fontPt: 13 };
+const table = (n) => ({ headers: ['البند', 'القيمة', 'ملاحظة'], rows: Array.from({ length: n }, (_, i) => [`بند ${i}`, `${i * 1000}`, 'ملاحظة قصيرة']) });
+
+describe('pptx tables', () => {
+  it('keeps a short table on one slide', () => {
+    expect(paginateTable(table(4), geo)).toHaveLength(1);
+  });
+  it('splits a 12-row table without losing rows', () => {
+    const pages = paginateTable(table(12), geo);
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages.flatMap((p) => p.rows)).toHaveLength(12);
+    expect(pages.every((p) => p.headers[0] === 'البند')).toBe(true);
+  });
+  it('drops columns that are empty everywhere', () => {
+    expect(trimEmptyColumns({ headers: ['a', '', ''], rows: [['1', '', '']] })).toEqual({ headers: ['a'], rows: [['1']] });
+  });
+  it('marks continuation slides and keeps notes only on the first', () => {
+    const out = paginateTableSlides([{ layout: 'TABLE', title: 'التقديرات', notes: 'n', table: table(14) }], geo, '(تابع)');
+    expect(out[1].title).toBe('التقديرات (تابع)');
+    expect(out[1].notes).toBe('');
+  });
+});
+
+import { parseSlidesFromMarkdown } from '../utils/markdownParser';
+
+describe('several tables under one heading', () => {
+  it('are parsed as separate tables, not one wide merged table', () => {
+    const md = '# P\n## التقديرات\nالتكاليف:\n| البند | المبلغ |\n|---|---|\n| ديكور | 180,000 |\nالإيرادات:\n| المصدر | % | المبلغ |\n|---|---|---|\n| المقهى | 79% | 131,400 |';
+    const s = parseSlidesFromMarkdown(md)[1];
+    expect(s.table.headers).toEqual(['البند', 'المبلغ']);
+    expect(s.extraTables[0].headers).toEqual(['المصدر', '%', 'المبلغ']);
+  });
+  it('each gets its own slide on export', () => {
+    const md = '# P\n## التقديرات\n| a | b |\n|---|---|\n| 1 | 2 |\nنص\n| c | d |\n|---|---|\n| 3 | 4 |';
+    const out = paginateTableSlides(parseSlidesFromMarkdown(md), geo, '(تابع)');
+    expect(out.map((x) => x.title)).toEqual(['P', 'التقديرات', 'التقديرات (تابع)']);
+  });
+});
+
+import { splitDenseTwoColSlides } from '../utils/pptxTables';
+
+describe('dense two-column slides', () => {
+  const long = 'نقطة طويلة جداً تشرح فكرة الكتاب بالتفصيل مع مثال واقعي من حياة المؤلف ودراسة حالة كاملة. '.repeat(2);
+  it('keeps a normal comparison as two columns', () => {
+    const s = [{ layout: 'TWO_COL', title: 'م', columns: [{ heading: 'أ', items: ['x', 'y'] }, { heading: 'ب', items: ['z'] }] }];
+    expect(splitDenseTwoColSlides(s)).toHaveLength(1);
+  });
+  it('gives each overfull column its own bullet slide', () => {
+    const s = [{ layout: 'TWO_COL', title: 'الفصول', notes: 'n', columns: [{ heading: 'المقدمة', items: Array(7).fill(long) }, { heading: 'الفصل الأول', items: Array(7).fill(long) }] }];
+    const out = splitDenseTwoColSlides(s);
+    expect(out.map((x) => x.title)).toEqual(['الفصول: المقدمة', 'الفصول: الفصل الأول']);
+    expect(out[0].layout).toBe('BULLETS');
+  });
+});

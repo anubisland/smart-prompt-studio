@@ -22,10 +22,11 @@ describe('bidi-safe brand text', () => {
 
 describe('isolateLatinParens', () => {
   it('pins English in parentheses inside Arabic to the RTL paragraph', () => {
-    expect(isolateLatinParens('الذكاء الضيق (Narrow AI) هو')).toBe('الذكاء الضيق \u200F(Narrow AI)\u200F هو');
+    expect(isolateLatinParens('الذكاء الضيق (Narrow AI) هو')).toBe('الذكاء الضيق \u200F(\u200FNarrow AI\u200F)\u200F هو');
   });
 
   it('leaves Arabic-only and Quran-reference brackets alone', () => {
     expect(isolateLatinParens('(ملاحظة) ﴿ اقْرَأْ ﴾ [العلق: 1]')).toBe('(ملاحظة) ﴿ اقْرَأْ ﴾ [العلق: 1]');
   });
 });
+

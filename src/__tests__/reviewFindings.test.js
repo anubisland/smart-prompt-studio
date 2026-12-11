@@ -53,7 +53,7 @@ describe('slide-heading rewrite', () => {
 
 describe('bidi helpers', () => {
   it('leave inline code untouched', () => {
-    expect(isolateLatinParens('استدعِ `fn(x)` ثم (Narrow AI)')).toBe('استدعِ `fn(x)` ثم \u200F(Narrow AI)\u200F');
+    expect(isolateLatinParens('استدعِ `fn(x)` ثم (Narrow AI)')).toBe('استدعِ `fn(x)` ثم \u200F(\u200FNarrow AI\u200F)\u200F');
   });
   it('tolerate slides without kpis/columns and keep extra fields', () => {
     const s = bidiSafeSlide({ isArabic: true, title: 't', subtitle: '', bullets: ['a'], table: null, kpis: [{ metric: '1', label: 'x', icon: 'i' }] });

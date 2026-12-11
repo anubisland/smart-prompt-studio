@@ -15,9 +15,10 @@ import {
 import PptxGenJS from 'pptxgenjs';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
-import { bidiSafeDocument, bidiSafeSlide, brandFooter, brandKicker, slideFooter } from './bidiText';
+import { bidiSafeDocument, bidiSafeSlide, brandFooter, brandKicker, hasArabic, slideFooter } from './bidiText';
 import { blockWidthFor, fitFontSize } from './pptxTextFit';
 import { officeFontFor } from './officeFonts';
+import { paginateTableSlides, splitDenseTwoColSlides } from './pptxTables';
 import { parseInlineTokens, stripMarkdown } from './markdownParser';
 import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
 import { renderBackdropPngDataUrl } from '../skills/backdropRenderer';
@@ -421,6 +422,13 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
     SIZE_PRESETS.heading.find((s) => s.id === designConfig?.headingSize) || SIZE_PRESETS.heading[1];
   const bodyPreset =
     SIZE_PRESETS.body.find((s) => s.id === designConfig?.bodySize) || SIZE_PRESETS.body[1];
+  const tableFontPt = Math.max(11, bodyPreset.pptxPt - 3);
+  slides = splitDenseTwoColSlides(slides);
+  slides = paginateTableSlides(
+    slides,
+    { widthIn: 8.3, maxHeightIn: 3.4, fontPt: tableFontPt },
+    (slides[0]?.isArabic ?? true) ? '(تابع)' : '(cont.)'
+  );
 
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';
@@ -772,8 +780,10 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
               color: 'FFFFFF',
               fill: { color: primaryHex },
               fontFace,
-              fontSize: Math.max(11, bodyPreset.pptxPt - 3),
-              align: isArabic ? 'right' : 'left'
+              fontSize: tableFontPt,
+              align: isArabic ? 'right' : 'left',
+              rtlMode: isArabic,
+              lang: pptxLang
             }
           })),
           ...slideData.table.rows.map((r, rIdx) =>
@@ -783,8 +793,10 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
                 color: textHex,
                 fill: { color: rIdx % 2 === 0 ? bgHex : surfaceHex },
                 fontFace,
-                fontSize: Math.max(11, bodyPreset.pptxPt - 3),
-                align: isArabic ? 'right' : 'left'
+                fontSize: tableFontPt,
+                align: isArabic ? 'right' : 'left',
+                rtlMode: isArabic,
+                lang: pptxLang
               }
             }))
           )
@@ -842,20 +854,25 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         });
         const bulletBoxW = isCenteredBlock ? blockWidthFor(itemsList, bulletFontSize, 7.4) : 7.4;
         const bulletBoxX = 1.3 + (7.4 - bulletBoxW) / 2;
-        const bulletObjects = itemsList.map((b) => ({
-          text: b,
-          options: {
-            bullet: { code: '25C6', color: accentHex },
-            fontFace,
-            fontSize: bulletFontSize,
-            color: textHex,
-            breakLine: true,
-            paraSpaceAfter: 12,
-            align: bulletAlign,
-            rtlMode: isArabic,
-            lang: pptxLang
-          }
-        }));
+        // An all-English paragraph (an image prompt in an Arabic deck) is laid
+        // out left-to-right, or its punctuation and numbers get scrambled.
+        const bulletObjects = itemsList.map((b) => {
+          const rtl = isArabic && hasArabic(b);
+          return {
+            text: b,
+            options: {
+              bullet: { code: '25C6', color: accentHex },
+              fontFace,
+              fontSize: bulletFontSize,
+              color: textHex,
+              breakLine: true,
+              paraSpaceAfter: 12,
+              align: rtl ? bulletAlign : 'left',
+              rtlMode: rtl,
+              lang: rtl ? pptxLang : 'en-US'
+            }
+          };
+        });
 
         slide.addText(bulletObjects, {
           x: bulletBoxX,

@@ -230,18 +230,23 @@ export function parseSlidesFromMarkdown(rawText = '') {
   if (!clean) return [];
 
   const isArabic = detectIsArabic(clean);
-  const hasExplicitSeparators = /\n\s*---\s*\n/.test(clean);
+  const hasLayoutTags = /^\[LAYOUT:\s*[A-Z_]+\]/im.test(clean);
+  // Without layout tags, --- counts as a slide break only when it divides the
+  // reply like a deck (3+ pieces), not a single rule above a signature.
+  const ruleCount = (clean.match(/\n\s*---\s*\n/g) || []).length;
+  const hasExplicitSeparators = hasLayoutTags ? ruleCount > 0 : ruleCount >= 2;
 
   let rawChunks = [];
   if (hasExplicitSeparators) {
     rawChunks = clean.split(/\n\s*---\s*\n/).map((c) => c.trim()).filter(Boolean);
   } else {
-    // Without --- separators, split on layout tags when the model used them
-    // (a tag and its ## title belong to one slide); otherwise on ## headings.
-    const boundary = /^\[LAYOUT:\s*[A-Z_]+\]/im.test(clean)
-      ? /(?=^\[LAYOUT:\s*[A-Z_]+\])/im
-      : /(?=^##\s+)/m;
-    const parts = clean.split(boundary).map((c) => c.trim()).filter(Boolean);
+    // A real deck uses layout tags (a tag and its ## title are one slide).
+    // Anything else — a lecture, letter or plan exported as slides — is split
+    // on ## headings; a stray --- rule (e.g. above a signature) is not a slide
+    // break, otherwise a whole letter collapsed into two slides.
+    const boundary = hasLayoutTags ? /(?=^\[LAYOUT:\s*[A-Z_]+\])/im : /(?=^##\s+)/m;
+    const body = hasLayoutTags ? clean : clean.replace(/^\s*---\s*$/gm, '');
+    const parts = body.split(boundary).map((c) => c.trim()).filter(Boolean);
     rawChunks = parts.length ? parts : [clean];
   }
 
@@ -257,6 +262,11 @@ export function parseSlidesFromMarkdown(rawText = '') {
     let currentCol = null;
 
     for (const line of lines) {
+      // A non-table line between table rows ends that table: replies often put
+      // several separate tables (costs, revenue, expenses) under one heading.
+      if (!line.startsWith('|') && tableLines.length && tableLines[tableLines.length - 1] !== null) {
+        tableLines.push(null);
+      }
       const layoutMatch = line.match(/^\[LAYOUT:\s*([A-Z_]+)\]$/i);
       if (layoutMatch) {
         layout = layoutMatch[1].toUpperCase();
@@ -318,15 +328,27 @@ export function parseSlidesFromMarkdown(rawText = '') {
     }
 
     // Parse table if present
-    let table = null;
-    if (tableLines.length > 0) {
-      table = parseTableLines(tableLines, stripMarkdown);
-      if (table && layout === 'BULLETS') layout = 'TABLE';
+    const tables = [];
+    let group = [];
+    for (const l of [...tableLines, null]) {
+      if (l !== null) {
+        group.push(l);
+        continue;
+      }
+      const parsed = group.length ? parseTableLines(group, stripMarkdown) : null;
+      if (parsed) tables.push(parsed);
+      group = [];
     }
+    const table = tables[0] || null;
+    const extraTables = tables.slice(1);
+    if (table && layout === 'BULLETS') layout = 'TABLE';
 
     // Parse KPI cards if KPI layout or `value | label` pattern
     let kpis = [];
-    if (layout === 'KPI' || bullets.filter((b) => b.includes('|')).length >= 2) {
+    // Auto-detect KPI cards only for short numeric values ("38% | label");
+    // "Project Manager — [Company] | [20XX]" in a CV is a job, not a metric.
+    const isMetricLine = (b) => /^\s*[<>~+\-$€£]?[\d٠-٩][^|]{0,11}\|/.test(b);
+    if (layout === 'KPI' || bullets.filter(isMetricLine).length >= 2) {
       kpis = bullets
         .filter((b) => b.includes('|'))
         .map((b) => {
@@ -354,6 +376,7 @@ export function parseSlidesFromMarkdown(rawText = '') {
       kpis,
       columns: columns.slice(0, 2),
       table,
+      extraTables,
       notes: notes.join(' '),
       isArabic
     };
