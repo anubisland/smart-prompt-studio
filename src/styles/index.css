@@ -1773,14 +1773,20 @@ html[dir='rtl'] .model-card:hover {
   justify-content: center;
 }
 
+/* "Centered" means the list as a block sits in the middle of the slide;
+   the lines themselves align at the start so bullets stack neatly instead
+   of each line being centered on its own (ragged). */
 .balanced-bullets.is-centered {
-  align-items: center;
-  text-align: center;
+  width: fit-content;
+  max-width: 88%;
+  margin-inline: auto;
+  align-items: stretch;
+  text-align: start;
 }
 
 .balanced-bullets.is-centered .slide-bullet {
-  justify-content: center;
-  text-align: center;
+  justify-content: flex-start;
+  text-align: start;
 }
 
 .slide-kpi-grid,
@@ -2564,12 +2570,10 @@ html[dir='rtl'] .model-card:hover {
   letter-spacing: normal;
 }
 
-/* Slide editor: text fields first, design controls folded below them */
-.slide-notes-box:has(> .slide-edit-design) { display: flex; flex-direction: column; }
-.slide-edit-design { order: 2; margin: 4px 0 12px; }
-.slide-notes-box:has(> .slide-edit-design) > :not(.slide-edit-design):not(strong) { order: 1; }
-.slide-edit-design > summary { cursor: pointer; font-weight: 700; font-size: 0.86rem; padding: 6px 0; }
-.slide-edit-design[open] > summary { margin-bottom: 10px; }
+/* Slide editor tabs: Text | Look */
+.slide-edit-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.slide-edit-design { margin-bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
+.slide-edit-hint { margin: 0; font-size: 0.82rem; opacity: 0.8; }
 
 /* Document view artwork: a top band at the art's own aspect, fading out */
 .themed-doc.doc-artwork-frame { position: relative; overflow: hidden; }

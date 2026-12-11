@@ -64,6 +64,7 @@ export default function StudioPreview({
   const [copiedHex, setCopiedHex] = useState(null);
   const [editingSlide, setEditingSlide] = useState(false);
   const slideEditorRef = useRef(null);
+  const [editTab, setEditTab] = useState('text'); // 'text' | 'design'
 
   // The editor opens below the slide; bring it into view and put the cursor
   // in the title so the user sees that editing has started.
@@ -662,12 +663,38 @@ export default function StudioPreview({
                   : `Edit Slide #${safeSlideIdx + 1} (Text, Font, Size & Layout)`}
               </strong>
 
-              {/* FRAME / BACKDROP, FONT, SIZE, LAYOUT & ALIGNMENT CONTROLS RIGHT INSIDE SLIDE EDITOR */}
-              {/* Text fields come first; frame/font/layout controls are folded so
-                  the 25-theme gallery does not push the text out of view. */}
               {onChangeDesign && (
-                <details className="slide-edit-design">
-                  <summary>{uiLang === 'ar' ? 'الإطار والخط والتخطيط (اختياري)' : 'Frame, font & layout (optional)'}</summary>
+                <div className="slide-edit-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={editTab === 'text'}
+                    className={`mode-tab-btn ${editTab === 'text' ? 'active' : ''}`}
+                    onClick={() => setEditTab('text')}
+                  >
+                    {uiLang === 'ar' ? '✏️ النص' : '✏️ Text'}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={editTab === 'design'}
+                    className={`mode-tab-btn ${editTab === 'design' ? 'active' : ''}`}
+                    onClick={() => setEditTab('design')}
+                  >
+                    {uiLang === 'ar' ? '🎨 الشكل: الإطار والخط والحجم والمحاذاة' : '🎨 Look: frame, font, size & alignment'}
+                  </button>
+                </div>
+              )}
+
+              {/* Design tab: frame, font, sizes, layout and alignment for the deck. */}
+              {onChangeDesign && editTab === 'design' && (
+                <div className="slide-edit-design">
+                  <p className="slide-edit-hint">
+                    {uiLang === 'ar'
+                      ? 'هذه الاختيارات تُطبَّق على العرض كله وتظهر فوراً في المعاينة وفي ملف PowerPoint.'
+                      : 'These choices apply to the whole deck and show instantly in the preview and the PowerPoint file.'}
+                  </p>
+
                 <div style={{ marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <DesignStudioBar
                     workflowId={workflow.id}
@@ -738,9 +765,10 @@ export default function StudioPreview({
                     </div>
                   </div>
                 </div>
-                </details>
+                </div>
               )}
 
+              {editTab === 'text' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12 }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.82rem' }}>
@@ -776,6 +804,7 @@ export default function StudioPreview({
                   />
                 </div>
               </div>
+              )}
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" className="btn btn-primary" onClick={handleSaveSlideDraft}>
