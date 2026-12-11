@@ -4,6 +4,7 @@ import { PART_SIZES, splitBook, suggestedPartSize } from '../books/bookSplitter'
 import { buildPartPrompt, buildSynthesisPrompt } from '../books/bookPrompts';
 import { assembleBook, buildDigest, isUsablePartReply } from '../books/bookAssembly';
 import { clearProgress, loadProgress, progressKey, saveProgress } from '../books/bookProgressStore';
+import { handleRichPaste, readClipboardMarkdown } from '../clipboard/readClipboard';
 
 // Guided map-reduce for long books: one self-contained prompt per part, then
 // an optional overview prompt, then the merged document opens in the studio.
@@ -51,7 +52,7 @@ export default function BookPipeline({ sourceContent, book, outputLang, model, t
 
   const pasteDraft = async () => {
     try {
-      setDraft(await navigator.clipboard.readText());
+      setDraft(await readClipboardMarkdown());
     } catch {
       showToast(t.clipboardDenied);
     }
@@ -167,6 +168,7 @@ export default function BookPipeline({ sourceContent, book, outputLang, model, t
           value={draft}
           placeholder={t.bookReplyPlaceholder}
           onChange={(e) => setDraft(e.target.value)}
+          onPaste={handleRichPaste}
         />
         <div className="toolbar-group" style={{ marginTop: 8 }}>
           <button type="button" className="btn btn-secondary" onClick={pasteDraft}>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Bookmark, Check, ClipboardPaste, Copy, Download, ExternalLink, FileSpreadsheet, FileText, Image as ImageIcon, Layers, Presentation, Repeat2, Sparkles, Trash2 } from 'lucide-react';
 import DesignStudioBar from '../DesignStudioBar';
 import QualityPanel from '../QualityPanel';
+import { handleRichPaste } from '../../clipboard/readClipboard';
 import DesignNextStep from '../DesignNextStep';
 import StudioPreview from '../StudioPreview';
 
@@ -78,6 +79,7 @@ export default function StepStudio({
 
           <textarea
             className="studio-textarea"
+            onPaste={handleRichPaste}
             style={{ minHeight: 190 }}
             value={aiResponse}
             onChange={(e) => {
@@ -197,6 +199,7 @@ export default function StepStudio({
               </label>
               <textarea
                 className="studio-textarea"
+            onPaste={handleRichPaste}
                 style={{ minHeight: 120, marginBottom: 10 }}
                 value={appendDraft}
                 onChange={(e) => setAppendDraft(e.target.value)}
@@ -232,6 +235,7 @@ export default function StepStudio({
           {showRawEditor && (
             <textarea
               className="studio-textarea"
+            onPaste={handleRichPaste}
               style={{ minHeight: 160, marginBottom: 16 }}
               value={aiResponse}
               onChange={(e) => {

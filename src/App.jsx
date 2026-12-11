@@ -14,6 +14,7 @@ import { AI_MODELS } from './data/aiModels';
 import { APP_VERSION } from './config/version';
 import { parseMarkdownDocument, parseSlidesFromMarkdown } from './utils/markdownParser';
 import { checkResponse } from './quality/responseCheck';
+import { readClipboardMarkdown } from './clipboard/readClipboard';
 import { countWords } from './books/bookSplitter';
 import { getDefaultThemeForWorkflow, getThemeById } from './skills/themeLibrary';
 import { analyzeSourceContent, extractTextFromUploadedFile } from './skills/contentAnalyzer';
@@ -340,7 +341,7 @@ export default function App() {
 
   const handlePasteFromClipboard = async () => {
     try {
-      const text = await navigator.clipboard.readText();
+      const text = await readClipboardMarkdown();
       if (text) {
         setAiResponse(text);
         setIsCurrentSaved(false);
