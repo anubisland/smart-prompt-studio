@@ -152,3 +152,16 @@ describe('KPI auto-detection', () => {
     expect(s[1].layout).toBe('KPI');
   });
 });
+
+import { splitSlideChunks } from '../utils/markdownParser';
+
+describe('slide editor chunk mapping', () => {
+  it('every slide points at the raw chunk it came from, including table continuations', () => {
+    const md = '# P\n\n## أ\n- x\n\n## ب\nنص\n| a | b |\n|---|---|\n| 1 | 2 |\nنص\n| c | d |\n|---|---|\n| 3 | 4 |\n\n## ج\n- y';
+    const chunks = splitSlideChunks(md);
+    const slides = parseSlidesFromMarkdown(md);
+    expect(slides.map((s) => s.chunkIndex)).toEqual([0, 1, 2, 2, 3]);
+    expect(slides[3].isContinuation).toBe(true);
+    expect(chunks[slides[4].chunkIndex]).toContain('## ج');
+  });
+});

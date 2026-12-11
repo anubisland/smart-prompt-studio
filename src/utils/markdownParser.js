@@ -225,11 +225,11 @@ export function parseMarkdownDocument(rawText = '') {
   };
 }
 
-export function parseSlidesFromMarkdown(rawText = '') {
-  const clean = rawText.replace(/\r\n/g, '\n').trim();
+// Splits a reply into one raw chunk per slide. Shared with the slide editor so
+// an edit is written back into the same chunk the slide was parsed from.
+export function splitSlideChunks(text) {
+  const clean = (text || '').replace(/\r\n/g, '\n').trim();
   if (!clean) return [];
-
-  const isArabic = detectIsArabic(clean);
   const hasLayoutTags = /^\[LAYOUT:\s*[A-Z_]+\]/im.test(clean);
   // Without layout tags, --- counts as a slide break only when it divides the
   // reply like a deck (3+ pieces), not a single rule above a signature.
@@ -250,7 +250,17 @@ export function parseSlidesFromMarkdown(rawText = '') {
     rawChunks = parts.length ? parts : [clean];
   }
 
-  return rawChunks.map((chunk, idx) => {
+  return rawChunks;
+}
+
+export function parseSlidesFromMarkdown(rawText = '') {
+  const clean = rawText.replace(/\r\n/g, '\n').trim();
+  if (!clean) return [];
+
+  const isArabic = detectIsArabic(clean);
+  const rawChunks = splitSlideChunks(clean);
+
+  const parsed = rawChunks.map((chunk, idx) => {
     const lines = chunk.split('\n').map((l) => l.trim()).filter(Boolean);
     let layout = idx === 0 ? 'COVER' : 'BULLETS';
     let title = '';
@@ -350,7 +360,7 @@ export function parseSlidesFromMarkdown(rawText = '') {
     const isMetricLine = (b) => /^\s*[<>~+\-$€£]?[\d٠-٩][^|]{0,11}\|/.test(b);
     if (layout === 'KPI' || bullets.filter(isMetricLine).length >= 2) {
       kpis = bullets
-        .filter((b) => b.includes('|'))
+        .filter((b) => (layout === 'KPI' ? b.includes('|') : isMetricLine(b)))
         .map((b) => {
           const [metric, ...rest] = b.split('|');
           return { metric: metric.trim(), label: rest.join('|').trim() };
@@ -368,6 +378,8 @@ export function parseSlidesFromMarkdown(rawText = '') {
 
     return {
       index: idx + 1,
+      chunkIndex: idx,
+      isContinuation: false,
       layout: isCover ? 'COVER' : layout,
       isCover,
       title: title || (isArabic ? `شريحة ${idx + 1}` : `Slide ${idx + 1}`),
@@ -381,4 +393,27 @@ export function parseSlidesFromMarkdown(rawText = '') {
       isArabic
     };
   });
+
+  // Separate tables under one heading become their own slides here, so the
+  // preview, PDF and PowerPoint all show every table (not just the first).
+  const continued = isArabic ? '(تابع)' : '(cont.)';
+  return parsed
+    .flatMap((slide) => [
+      { ...slide, extraTables: [] },
+      ...slide.extraTables.map((t) => ({
+        ...slide,
+        layout: 'TABLE',
+        isCover: false,
+        title: `${slide.title} ${continued}`,
+        subtitle: '',
+        bullets: [],
+        kpis: [],
+        columns: [],
+        table: t,
+        extraTables: [],
+        notes: '',
+        isContinuation: true
+      }))
+    ])
+    .map((slide, i) => ({ ...slide, index: i + 1 }));
 }

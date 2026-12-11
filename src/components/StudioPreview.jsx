@@ -11,7 +11,7 @@ import {
   MessageSquareText,
   Sparkles
 } from 'lucide-react';
-import { parseInlineTokens } from '../utils/markdownParser';
+import { parseInlineTokens, splitSlideChunks } from '../utils/markdownParser';
 import {
   FONT_OPTIONS,
   getThemeById,
@@ -227,11 +227,10 @@ export default function StudioPreview({
 
   const handleSaveSlideDraft = () => {
     if (!onUpdateRawText) return;
-    const clean = (rawText || '').replace(/\r\n/g, '\n').trim();
-    const hasSep = /\n\s*---\s*\n/.test(clean);
-    const chunks = hasSep
-      ? clean.split(/\n\s*---\s*\n/)
-      : clean.split(/(?=^(?:\[LAYOUT:\s*[A-Z_]+\]|##\s+))/m);
+    // Same chunking as the parser, and the chunk this slide came from, so the
+    // edit replaces the right part of the reply.
+    const chunks = splitSlideChunks(rawText);
+    const chunkIdx = activeSlide.chunkIndex ?? safeSlideIdx;
 
     const linesOut = [];
     if (editLayout) linesOut.push(`[LAYOUT: ${editLayout}]`);
@@ -263,8 +262,8 @@ export default function StudioPreview({
       linesOut.push(`> ${notePrefix} ${editNotes.trim()}`);
     }
 
-    chunks[safeSlideIdx] = linesOut.join('\n');
-    const rebuilt = hasSep ? chunks.join('\n\n---\n\n') : chunks.join('\n\n---\n\n');
+    chunks[chunkIdx] = linesOut.join('\n');
+    const rebuilt = chunks.join('\n\n---\n\n');
     onUpdateRawText(rebuilt);
     setEditingSlide(false);
   };
@@ -580,6 +579,14 @@ export default function StudioPreview({
                   type="button"
                   className="btn btn-ghost"
                   style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                  disabled={activeSlide.isContinuation}
+                  title={
+                    activeSlide.isContinuation
+                      ? uiLang === 'ar'
+                        ? 'هذه شريحة تكميلية لجدول؛ عدّل الشريحة الأصلية قبلها'
+                        : 'This slide continues a table; edit the original slide before it'
+                      : undefined
+                  }
                   onClick={() => (editingSlide ? setEditingSlide(false) : handleOpenSlideEditor())}
                 >
                   <Edit3 size={14} />

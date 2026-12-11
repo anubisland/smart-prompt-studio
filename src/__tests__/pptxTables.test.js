@@ -27,11 +27,13 @@ describe('pptx tables', () => {
 import { parseSlidesFromMarkdown } from '../utils/markdownParser';
 
 describe('several tables under one heading', () => {
-  it('are parsed as separate tables, not one wide merged table', () => {
+  it('are parsed as separate table slides, so the preview shows every table', () => {
     const md = '# P\n## التقديرات\nالتكاليف:\n| البند | المبلغ |\n|---|---|\n| ديكور | 180,000 |\nالإيرادات:\n| المصدر | % | المبلغ |\n|---|---|---|\n| المقهى | 79% | 131,400 |';
-    const s = parseSlidesFromMarkdown(md)[1];
-    expect(s.table.headers).toEqual(['البند', 'المبلغ']);
-    expect(s.extraTables[0].headers).toEqual(['المصدر', '%', 'المبلغ']);
+    const slides = parseSlidesFromMarkdown(md);
+    expect(slides[1].table.headers).toEqual(['البند', 'المبلغ']);
+    expect(slides[2].title).toBe('التقديرات (تابع)');
+    expect(slides[2].table.headers).toEqual(['المصدر', '%', 'المبلغ']);
+    expect(slides.map((x) => x.index)).toEqual([1, 2, 3]);
   });
   it('each gets its own slide on export', () => {
     const md = '# P\n## التقديرات\n| a | b |\n|---|---|\n| 1 | 2 |\nنص\n| c | d |\n|---|---|\n| 3 | 4 |';
