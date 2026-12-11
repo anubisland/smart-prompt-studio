@@ -39,10 +39,12 @@ function checkSlides(text) {
     const slide = s.index;
     if (s.isCover) return;
     const longBullet = s.bullets.find((b) => wordCount(b) > MAX_BULLET_WORDS);
-    if (longBullet) issues.push(issue('longBullet', 'medium', { slide }));
+    // Density is cosmetic: the preview and PowerPoint export shrink text to fit,
+    // so it never sends the user back to the AI on its own.
+    if (longBullet) issues.push(issue('longBullet', 'low', { slide }));
     const allText = [...s.bullets, ...s.columns.flatMap((c) => c.items)].join(' ');
-    if (wordCount(allText) > MAX_SLIDE_WORDS) issues.push(issue('denseSlide', 'medium', { slide }));
-    if (s.layout === 'KPI' && s.kpis.length < 3) issues.push(issue('weakKpi', 'medium', { slide }));
+    if (wordCount(allText) > MAX_SLIDE_WORDS) issues.push(issue('denseSlide', 'low', { slide }));
+    if (s.layout === 'KPI' && s.kpis.length < 3) issues.push(issue('weakKpi', 'low', { slide }));
     if (!s.notes) issues.push(issue('missingNotes', 'low', { slide }));
   });
 
@@ -55,7 +57,8 @@ function checkDocument(text, workflowId) {
   const issues = [];
   const sections = (text.match(/^##\s+\S/gm) || []).length;
   if (sections < 2) issues.push(issue('fewSections', 'medium', { count: sections }));
-  const hasTable = /^\|.+\|\s*\n\|[\s:|-]+\|/m.test(text);
+  // The closing pipe is optional: models often drop it on some rows.
+  const hasTable = /^\|.+\n\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$/m.test(text);
   if (['research', 'business', 'apps'].includes(workflowId) && !hasTable) {
     issues.push(issue('missingTable', 'medium'));
   }

@@ -78,7 +78,7 @@ describe('parseSlidesFromMarkdown — tolerant input', () => {
   });
 
   it('falls back to a numbered title when a slide has none', () => {
-    const slides = parseSlidesFromMarkdown('# Deck\n---\n- only a bullet\n- another');
+    const slides = parseSlidesFromMarkdown('# Deck\n---\n- only a bullet\n- another\n---\n## Third\n- x');
     expect(slides[1].title).toBe('Slide 2');
   });
 });
@@ -119,5 +119,49 @@ describe('KPI bullets in documents', () => {
 
   it('keeps slides parsing KPIs from the raw pipe', () => {
     expect(parseSlidesFromMarkdown('# D\n---\n[LAYOUT: KPI]\n## K\n- 38% | a\n- 2 | b\n- 3 | c')[1].kpis).toHaveLength(3);
+  });
+});
+
+describe('parseMarkdownDocument — ragged input', () => {
+  it('does not hang on a table row without a closing pipe', () => {
+    const doc = parseMarkdownDocument('# T\n| a | b\n|---|---|\n| 1 | 2 | 3 |');
+    expect(doc.blocks).toEqual([{ type: 'table', headers: ['a', 'b', ''], rows: [['1', '2', '3']] }]);
+  });
+
+  it('does not hang on a line that only looks like a block start', () => {
+    const doc = parseMarkdownDocument('# T\n---note');
+    expect(doc.blocks).toEqual([{ type: 'paragraph', text: '---note' }]);
+  });
+});
+
+describe('documents exported as slides', () => {
+  it('a stray --- rule in a letter does not collapse it into two slides', () => {
+    const letter = '# خطاب رسمي\n\n## المقدمة\nنص\n\n## الخبرات\n- أ\n- ب\n\n## الإنجازات\n- ج\n\n---\n\n## الخطوة المقترحة\nنص الختام';
+    const slides = parseSlidesFromMarkdown(letter);
+    expect(slides.map((s) => s.title)).toEqual(['خطاب رسمي', 'المقدمة', 'الخبرات', 'الإنجازات', 'الخطوة المقترحة']);
+  });
+});
+
+describe('KPI auto-detection', () => {
+  it('does not turn CV job lines with a pipe into metric cards', () => {
+    const s = parseSlidesFromMarkdown('# CV\n## الخبرة\n- مدير مشاريع تقنية — [الشركة] | [20XX – الحاضر]\n- منسق مشاريع — [الشركة] | [20XX – 20XX]');
+    expect(s[1].layout).not.toBe('KPI');
+  });
+  it('still detects real metrics', () => {
+    const s = parseSlidesFromMarkdown('# D\n## أرقام\n- 38% | تقليص\n- 1,200+ | ساعة');
+    expect(s[1].layout).toBe('KPI');
+  });
+});
+
+import { splitSlideChunks } from '../utils/markdownParser';
+
+describe('slide editor chunk mapping', () => {
+  it('every slide points at the raw chunk it came from, including table continuations', () => {
+    const md = '# P\n\n## أ\n- x\n\n## ب\nنص\n| a | b |\n|---|---|\n| 1 | 2 |\nنص\n| c | d |\n|---|---|\n| 3 | 4 |\n\n## ج\n- y';
+    const chunks = splitSlideChunks(md);
+    const slides = parseSlidesFromMarkdown(md);
+    expect(slides.map((s) => s.chunkIndex)).toEqual([0, 1, 2, 2, 3]);
+    expect(slides[3].isContinuation).toBe(true);
+    expect(chunks[slides[4].chunkIndex]).toContain('## ج');
   });
 });

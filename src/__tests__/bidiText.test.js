@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brandFooter, brandKicker, slideFooter } from '../utils/bidiText';
+import { brandFooter, brandKicker, isolateLatinParens, slideFooter } from '../utils/bidiText';
 
 const RLM = '\u200F';
 
@@ -19,3 +19,14 @@ describe('bidi-safe brand text', () => {
     expect(brandFooter(false)).not.toContain(RLM);
   });
 });
+
+describe('isolateLatinParens', () => {
+  it('pins English in parentheses inside Arabic to the RTL paragraph', () => {
+    expect(isolateLatinParens('الذكاء الضيق (Narrow AI) هو')).toBe('الذكاء الضيق \u200F(\u200FNarrow AI\u200F)\u200F هو');
+  });
+
+  it('leaves Arabic-only and Quran-reference brackets alone', () => {
+    expect(isolateLatinParens('(ملاحظة) ﴿ اقْرَأْ ﴾ [العلق: 1]')).toBe('(ملاحظة) ﴿ اقْرَأْ ﴾ [العلق: 1]');
+  });
+});
+

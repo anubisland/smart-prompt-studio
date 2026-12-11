@@ -57,3 +57,15 @@ describe('checkResponse', () => {
     expect(checkResponse(`# T\n${'w '.repeat(100)}\n## A\n## B\n## C\n\`\`\`prompt\nhalf`, 'documents').status).toBe('needsAi');
   });
 });
+
+describe('checkResponse — unformatted paste', () => {
+  it('flags a long reply with no markdown as a copy problem, not an AI problem', () => {
+    const plain = 'التوجيه الفني أيقونة متجر عطور شرقية\nالطابع البصري فخامة ملكية شرقية تجمع بين الكحلي العميق والذهب اللامع\nلوحة الألوان المقترحة الكحلي الملكي والذهبي الفاخر #0B1B3B #D4AF37 #F8F4E3 #6B4E2E\nالبرومبت الموصى به Luxury 3D app icon for an Arabic perfume store\nالمقاس 1024 في 1024 لأيقونة التطبيق في المتاجر';
+    expect(checkResponse(plain, 'design').status).toBe('unformatted');
+  });
+  it('a dense but formatted deck is only a cosmetic note', () => {
+    const long = 'كلمة '.repeat(40);
+    const deck = `[LAYOUT: COVER]\n# عنوان\nسطر\n---\n[LAYOUT: BULLETS]\n## أ\n- ${long}\n> ملاحظات المتحدث: ن\n---\n[LAYOUT: BULLETS]\n## ب\n- ${long}\n> ملاحظات المتحدث: ن\n---\n[LAYOUT: CLOSING]\n## الخلاصة\n- خطوة\n> ملاحظات المتحدث: ن`;
+    expect(checkResponse(deck, 'presentations').status).toBe('minorNotes');
+  });
+});

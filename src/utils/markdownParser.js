@@ -65,6 +65,25 @@ export function formatMetricItem(item) {
   return m ? `**${m[1].trim()}** — ${m[2].trim()}` : item;
 }
 
+// Splits "| a | b |" lines into rows, dropping the |---| separator. Models
+// send ragged tables (a missing closing pipe, a row with an extra cell), so
+// the header is padded to the widest row and no cell is dropped on export.
+export function parseTableLines(tableLines, cleanCell = (c) => c) {
+  const rows = tableLines
+    .map((r) =>
+      r
+        .replace(/^\|/, '')
+        .replace(/\|\s*$/, '')
+        .split('|')
+        .map((c) => cleanCell(c.trim()))
+    )
+    .filter((cells) => !cells.every((c) => /^:?-+:?$/.test(c)));
+  if (!rows.length) return null;
+  const width = Math.max(...rows.map((r) => r.length));
+  const pad = (r) => [...r, ...Array(width - r.length).fill('')];
+  return { headers: pad(rows[0]), rows: rows.slice(1).map(pad) };
+}
+
 export function parseMarkdownDocument(rawText = '') {
   // Strip [LAYOUT: ...] tags cleanly when rendering as a document
   const cleanedRaw = rawText
@@ -131,30 +150,15 @@ export function parseMarkdownDocument(rawText = '') {
       continue;
     }
 
-    // Table
-    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+    // Table (models often drop the closing pipe on some rows)
+    if (trimmed.startsWith('|')) {
       const tableLines = [];
       while (i < lines.length && lines[i].trim().startsWith('|')) {
         tableLines.push(lines[i].trim());
         i++;
       }
-      const rows = tableLines
-        .map((r) =>
-          r
-            .replace(/^\|/, '')
-            .replace(/\|$/, '')
-            .split('|')
-            .map((c) => c.trim())
-        )
-        .filter((cells) => !cells.every((c) => /^:?-+:?$/.test(c)));
-
-      if (rows.length > 0) {
-        blocks.push({
-          type: 'table',
-          headers: rows[0],
-          rows: rows.slice(1)
-        });
-      }
+      const table = parseTableLines(tableLines);
+      if (table) blocks.push({ type: 'table', ...table });
       continue;
     }
 
@@ -192,7 +196,10 @@ export function parseMarkdownDocument(rawText = '') {
     }
 
     // Paragraph
-    const paraLines = [];
+    // The first line is always consumed, so a line that looks like the start
+    // of a block but did not parse as one (e.g. "---text") cannot stall here.
+    const paraLines = [trimmed];
+    i++;
     while (
       i < lines.length &&
       lines[i].trim() &&
@@ -201,9 +208,7 @@ export function parseMarkdownDocument(rawText = '') {
       paraLines.push(lines[i].trim());
       i++;
     }
-    if (paraLines.length) {
-      blocks.push({ type: 'paragraph', text: paraLines.join(' ') });
-    }
+    blocks.push({ type: 'paragraph', text: paraLines.join(' ') });
   }
 
   if (!title) {
@@ -220,27 +225,42 @@ export function parseMarkdownDocument(rawText = '') {
   };
 }
 
-export function parseSlidesFromMarkdown(rawText = '') {
-  const clean = rawText.replace(/\r\n/g, '\n').trim();
+// Splits a reply into one raw chunk per slide. Shared with the slide editor so
+// an edit is written back into the same chunk the slide was parsed from.
+export function splitSlideChunks(text) {
+  const clean = (text || '').replace(/\r\n/g, '\n').trim();
   if (!clean) return [];
-
-  const isArabic = detectIsArabic(clean);
-  const hasExplicitSeparators = /\n\s*---\s*\n/.test(clean);
+  const hasLayoutTags = /^\[LAYOUT:\s*[A-Z_]+\]/im.test(clean);
+  // Without layout tags, --- counts as a slide break only when it divides the
+  // reply like a deck (3+ pieces), not a single rule above a signature.
+  const ruleCount = (clean.match(/\n\s*---\s*\n/g) || []).length;
+  const hasExplicitSeparators = hasLayoutTags ? ruleCount > 0 : ruleCount >= 2;
 
   let rawChunks = [];
   if (hasExplicitSeparators) {
     rawChunks = clean.split(/\n\s*---\s*\n/).map((c) => c.trim()).filter(Boolean);
   } else {
-    // Without --- separators, split on layout tags when the model used them
-    // (a tag and its ## title belong to one slide); otherwise on ## headings.
-    const boundary = /^\[LAYOUT:\s*[A-Z_]+\]/im.test(clean)
-      ? /(?=^\[LAYOUT:\s*[A-Z_]+\])/im
-      : /(?=^##\s+)/m;
-    const parts = clean.split(boundary).map((c) => c.trim()).filter(Boolean);
+    // A real deck uses layout tags (a tag and its ## title are one slide).
+    // Anything else — a lecture, letter or plan exported as slides — is split
+    // on ## headings; a stray --- rule (e.g. above a signature) is not a slide
+    // break, otherwise a whole letter collapsed into two slides.
+    const boundary = hasLayoutTags ? /(?=^\[LAYOUT:\s*[A-Z_]+\])/im : /(?=^##\s+)/m;
+    const body = hasLayoutTags ? clean : clean.replace(/^\s*---\s*$/gm, '');
+    const parts = body.split(boundary).map((c) => c.trim()).filter(Boolean);
     rawChunks = parts.length ? parts : [clean];
   }
 
-  return rawChunks.map((chunk, idx) => {
+  return rawChunks;
+}
+
+export function parseSlidesFromMarkdown(rawText = '') {
+  const clean = rawText.replace(/\r\n/g, '\n').trim();
+  if (!clean) return [];
+
+  const isArabic = detectIsArabic(clean);
+  const rawChunks = splitSlideChunks(clean);
+
+  const parsed = rawChunks.map((chunk, idx) => {
     const lines = chunk.split('\n').map((l) => l.trim()).filter(Boolean);
     let layout = idx === 0 ? 'COVER' : 'BULLETS';
     let title = '';
@@ -252,6 +272,11 @@ export function parseSlidesFromMarkdown(rawText = '') {
     let currentCol = null;
 
     for (const line of lines) {
+      // A non-table line between table rows ends that table: replies often put
+      // several separate tables (costs, revenue, expenses) under one heading.
+      if (!line.startsWith('|') && tableLines.length && tableLines[tableLines.length - 1] !== null) {
+        tableLines.push(null);
+      }
       const layoutMatch = line.match(/^\[LAYOUT:\s*([A-Z_]+)\]$/i);
       if (layoutMatch) {
         layout = layoutMatch[1].toUpperCase();
@@ -270,7 +295,7 @@ export function parseSlidesFromMarkdown(rawText = '') {
         columns.push(currentCol);
         continue;
       }
-      if (line.startsWith('|') && line.endsWith('|')) {
+      if (line.startsWith('|')) {
         tableLines.push(line);
         continue;
       }
@@ -313,28 +338,29 @@ export function parseSlidesFromMarkdown(rawText = '') {
     }
 
     // Parse table if present
-    let table = null;
-    if (tableLines.length > 0) {
-      const parsedRows = tableLines
-        .map((r) =>
-          r
-            .replace(/^\|/, '')
-            .replace(/\|$/, '')
-            .split('|')
-            .map((c) => stripMarkdown(c.trim()))
-        )
-        .filter((cells) => !cells.every((c) => /^:?-+:?$/.test(c)));
-      if (parsedRows.length > 0) {
-        table = { headers: parsedRows[0], rows: parsedRows.slice(1) };
-        if (layout === 'BULLETS') layout = 'TABLE';
+    const tables = [];
+    let group = [];
+    for (const l of [...tableLines, null]) {
+      if (l !== null) {
+        group.push(l);
+        continue;
       }
+      const parsed = group.length ? parseTableLines(group, stripMarkdown) : null;
+      if (parsed) tables.push(parsed);
+      group = [];
     }
+    const table = tables[0] || null;
+    const extraTables = tables.slice(1);
+    if (table && layout === 'BULLETS') layout = 'TABLE';
 
     // Parse KPI cards if KPI layout or `value | label` pattern
     let kpis = [];
-    if (layout === 'KPI' || bullets.filter((b) => b.includes('|')).length >= 2) {
+    // Auto-detect KPI cards only for short numeric values ("38% | label");
+    // "Project Manager — [Company] | [20XX]" in a CV is a job, not a metric.
+    const isMetricLine = (b) => /^\s*[<>~+\-$€£]?[\d٠-٩][^|]{0,11}\|/.test(b);
+    if (layout === 'KPI' || bullets.filter(isMetricLine).length >= 2) {
       kpis = bullets
-        .filter((b) => b.includes('|'))
+        .filter((b) => (layout === 'KPI' ? b.includes('|') : isMetricLine(b)))
         .map((b) => {
           const [metric, ...rest] = b.split('|');
           return { metric: metric.trim(), label: rest.join('|').trim() };
@@ -352,6 +378,8 @@ export function parseSlidesFromMarkdown(rawText = '') {
 
     return {
       index: idx + 1,
+      chunkIndex: idx,
+      isContinuation: false,
       layout: isCover ? 'COVER' : layout,
       isCover,
       title: title || (isArabic ? `شريحة ${idx + 1}` : `Slide ${idx + 1}`),
@@ -360,8 +388,32 @@ export function parseSlidesFromMarkdown(rawText = '') {
       kpis,
       columns: columns.slice(0, 2),
       table,
+      extraTables,
       notes: notes.join(' '),
       isArabic
     };
   });
+
+  // Separate tables under one heading become their own slides here, so the
+  // preview, PDF and PowerPoint all show every table (not just the first).
+  const continued = isArabic ? '(تابع)' : '(cont.)';
+  return parsed
+    .flatMap((slide) => [
+      { ...slide, extraTables: [] },
+      ...slide.extraTables.map((t) => ({
+        ...slide,
+        layout: 'TABLE',
+        isCover: false,
+        title: `${slide.title} ${continued}`,
+        subtitle: '',
+        bullets: [],
+        kpis: [],
+        columns: [],
+        table: t,
+        extraTables: [],
+        notes: '',
+        isContinuation: true
+      }))
+    ])
+    .map((slide, i) => ({ ...slide, index: i + 1 }));
 }

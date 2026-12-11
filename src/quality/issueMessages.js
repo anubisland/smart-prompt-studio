@@ -70,7 +70,10 @@ const FIXES = {
   droppedPreamble: { ar: 'حذف المقدمة الحوارية', en: 'Removed the chatty preamble' },
   droppedClosingChatter: { ar: 'حذف الخاتمة الحوارية', en: 'Removed the chatty sign-off' },
   normalizedSeparators: { ar: 'توحيد فواصل الشرائح', en: 'Normalized slide separators' },
-  normalizedLayoutTags: { ar: 'تصحيح وسوم التخطيط', en: 'Fixed layout tags' }
+  normalizedLayoutTags: { ar: 'تصحيح وسوم التخطيط', en: 'Fixed layout tags' },
+  droppedReasoning: { ar: 'حذف خطوات تفكير النموذج', en: "Removed the model's reasoning block" },
+  normalizedSlideHeadings: { ar: 'تحويل عناوين «الشريحة 1:» إلى عناوين شرائح', en: 'Turned "Slide 1:" lines into slide headings' },
+  normalizedSpeakerNotes: { ar: 'تنسيق ملاحظات المتحدث', en: 'Formatted the speaker notes' }
 };
 
 const fill = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`));

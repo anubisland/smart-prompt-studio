@@ -381,7 +381,7 @@ export default function App() {
     try {
       // The Word/PowerPoint/PDF libraries are ~1 MB, so they load on the
       // first export instead of with the page.
-      const { buildPptxBlob, exportToDocx, exportToPdf, exportSlidesToPdf, exportToPng, exportToPptx } = await import(
+      const { buildPptxBlob, exportToDocx, exportToPdf, exportSlidesToPdf, exportToPng, exportToPptx, sanitizeFilename } = await import(
         './utils/exporters'
       );
       const wfTitle = selectedWorkflow.title[parsedDoc.isArabic ? 'ar' : 'en'];
@@ -439,7 +439,7 @@ export default function App() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${(parsedDoc.title || wfTitle).replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 60) || 'document'}.md`;
+        a.download = `${sanitizeFilename(parsedDoc.title || wfTitle)}.md`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

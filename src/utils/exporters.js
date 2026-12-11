@@ -15,8 +15,10 @@ import {
 import PptxGenJS from 'pptxgenjs';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
-import { brandFooter, brandKicker, slideFooter } from './bidiText';
+import { bidiSafeDocument, bidiSafeSlide, brandFooter, brandKicker, hasArabic, slideFooter } from './bidiText';
 import { blockWidthFor, fitFontSize } from './pptxTextFit';
+import { officeFontFor } from './officeFonts';
+import { paginateTableSlides, splitDenseTwoColSlides } from './pptxTables';
 import { parseInlineTokens, stripMarkdown } from './markdownParser';
 import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
 import { renderBackdropPngDataUrl } from '../skills/backdropRenderer';
@@ -46,9 +48,9 @@ function extractTransparency(colorStr, defaultTrans = 0) {
   return defaultTrans;
 }
 
-function sanitizeFilename(name, fallback = 'smart-prompt-bridge') {
+export function sanitizeFilename(name, fallback = 'smart-prompt-bridge') {
   const cleaned = (name || fallback)
-    .replace(/[\\/:*?"<>|]/g, '')
+    .replace(/[\\/:*?"<>|\u200e\u200f]/g, '') // direction marks come from bidiText
     .trim()
     .slice(0, 60);
   return cleaned || fallback;
@@ -67,7 +69,7 @@ function triggerDownload(blob, filename) {
 
 function makeDocxRuns(text, isArabic, baseOptions = {}) {
   const tokens = parseInlineTokens(text);
-  const font = baseOptions.font || (isArabic ? 'Cairo' : 'Calibri');
+  const font = baseOptions.font || officeFontFor(null, isArabic);
   return tokens.map(
     (t) =>
       new TextRun({
@@ -82,7 +84,8 @@ function makeDocxRuns(text, isArabic, baseOptions = {}) {
   );
 }
 
-export async function exportToDocx(parsed, { workflowTitle, designConfig }) {
+export async function buildDocxBlob(parsed, { workflowTitle, designConfig }) {
+  parsed = bidiSafeDocument(parsed);
   const theme = getThemeById(designConfig?.themeId);
   const c = theme.colors;
   const headingPreset =
@@ -92,7 +95,7 @@ export async function exportToDocx(parsed, { workflowTitle, designConfig }) {
 
   const isArabic = parsed.isArabic;
   const align = isArabic ? AlignmentType.RIGHT : AlignmentType.LEFT;
-  const font = designConfig?.font || (isArabic ? 'Cairo' : 'Calibri');
+  const font = officeFontFor(designConfig?.font, isArabic);
 
   const primaryHex = hexNoHash(c.primary, '0B1B3B');
   const accentHex = hexNoHash(c.accent, 'D4AF37');
@@ -250,7 +253,7 @@ export async function exportToDocx(parsed, { workflowTitle, designConfig }) {
             indent: isArabic ? { right: 320 } : { left: 320 },
             children: [
               new TextRun({
-                text: `${idx + 1}.  `,
+                text: `${idx + 1}. `, // one space, as for bullets above
                 font,
                 bold: true,
                 size: bodyPreset.docxHalfPt,
@@ -402,16 +405,30 @@ export async function exportToDocx(parsed, { workflowTitle, designConfig }) {
   });
 
   const blob = await Packer.toBlob(doc);
-  triggerDownload(blob, `${sanitizeFilename(parsed.title)}.docx`);
+  return { blob, fileName: `${sanitizeFilename(parsed.title)}.docx` };
+}
+
+export async function exportToDocx(parsed, options) {
+  const { blob, fileName } = await buildDocxBlob(parsed, options);
+  triggerDownload(blob, fileName);
+  return { blob, fileName };
 }
 
 export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
+  slides = slides.map(bidiSafeSlide);
   const theme = getThemeById(designConfig?.themeId);
   const c = theme.colors;
   const headingPreset =
     SIZE_PRESETS.heading.find((s) => s.id === designConfig?.headingSize) || SIZE_PRESETS.heading[1];
   const bodyPreset =
     SIZE_PRESETS.body.find((s) => s.id === designConfig?.bodySize) || SIZE_PRESETS.body[1];
+  const tableFontPt = Math.max(11, bodyPreset.pptxPt - 3);
+  slides = splitDenseTwoColSlides(slides);
+  slides = paginateTableSlides(
+    slides,
+    { widthIn: 8.3, maxHeightIn: 3.4, fontPt: tableFontPt },
+    (slides[0]?.isArabic ?? true) ? '(تابع)' : '(cont.)'
+  );
 
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';
@@ -419,7 +436,11 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
   pptx.title = slides[0]?.title || workflowTitle;
 
   const isArabic = slides[0]?.isArabic ?? true;
-  const fontFace = designConfig?.font || (isArabic ? 'Cairo' : 'Calibri');
+  // PowerPoint places neutral marks (colons, brackets, dots) by the run's
+  // language, not only the paragraph direction: Arabic text tagged en-US
+  // showed "الشافعي :قرأ" and "12)دقيقة(".
+  const pptxLang = isArabic ? 'ar-SA' : 'en-US';
+  const fontFace = officeFontFor(designConfig?.font, isArabic);
 
   const primaryHex = hexNoHash(c.primary, '0B1B3B');
   const accentHex = hexNoHash(c.accent, 'D4AF37');
@@ -459,7 +480,8 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         bold: true,
         color: useLightCoverText ? accentHex : hexNoHash(c.secondary, '17356E'),
         align: 'center',
-        rtlMode: isArabic
+        rtlMode: isArabic,
+        lang: pptxLang
       });
 
       slide.addText(slideData.title, {
@@ -468,13 +490,20 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         w: 8.2,
         h: 1.65,
         fontFace,
-        fontSize: headingPreset.pptxPt + 8,
+        fontSize: fitFontSize([slideData.title], {
+          widthIn: 8.2,
+          heightIn: 1.5,
+          maxPt: headingPreset.pptxPt + 8,
+          minPt: 18,
+          insetIn: 0.25
+        }),
         bold: true,
         color: useLightCoverText ? 'FFFFFF' : primaryHex,
         align: 'center',
         valign: 'middle',
         fit: 'shrink',
-        rtlMode: isArabic
+        rtlMode: isArabic,
+        lang: pptxLang
       });
 
       if (slideData.subtitle || slideData.bullets[0]) {
@@ -489,7 +518,8 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           align: 'center',
           valign: 'middle',
           fit: 'shrink',
-          rtlMode: isArabic
+          rtlMode: isArabic,
+          lang: pptxLang
         });
       }
 
@@ -502,7 +532,8 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         fontSize: 11,
         color: useLightCoverText ? 'CBD5E1' : mutedHex,
         align: 'center',
-        rtlMode: isArabic
+        rtlMode: isArabic,
+        lang: pptxLang
       });
     } else if (layout === 'CLOSING') {
       slide.background = artworkBgDataUrl ? { data: artworkBgDataUrl } : { color: primaryHex };
@@ -520,26 +551,30 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         bold: true,
         color: useLightCoverText ? accentHex : primaryHex,
         align: isArabic ? 'right' : 'left',
-        rtlMode: isArabic
+        rtlMode: isArabic,
+        lang: pptxLang
       });
 
-      const items = (slideData.bullets.length ? slideData.bullets : [slideData.subtitle || '']).map(
+      const closingTexts = slideData.bullets.length ? slideData.bullets : [slideData.subtitle || ''];
+      const closingPt = fitFontSize(closingTexts, { widthIn: 8.2, heightIn: 2.75, maxPt: bodyPreset.pptxPt + 1 });
+      const items = closingTexts.map(
         (b) => ({
           text: b,
           options: {
             bullet: { code: '25C6', color: accentHex },
             fontFace,
-            fontSize: bodyPreset.pptxPt + 1,
+            fontSize: closingPt,
             color: useLightCoverText ? 'FFFFFF' : textHex,
             breakLine: true,
             paraSpaceAfter: 12,
             align: isArabic ? 'right' : 'left',
-            rtlMode: isArabic
+            rtlMode: isArabic,
+            lang: pptxLang
           }
         })
       );
 
-      slide.addText(items, { x: 0.9, y: 1.75, w: 8.2, h: 2.9, valign: 'top', rtlMode: isArabic });
+      slide.addText(items, { x: 0.9, y: 1.75, w: 8.2, h: 2.9, valign: 'top', rtlMode: isArabic, lang: pptxLang });
     } else {
       slide.background = artworkBgDataUrl ? { data: artworkBgDataUrl } : { color: bgHex };
 
@@ -566,7 +601,8 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         align: 'center',
         valign: 'middle',
         fit: 'shrink',
-        rtlMode: isArabic
+        rtlMode: isArabic,
+        lang: pptxLang
       });
 
       if (layout === 'KPI' && slideData.kpis?.length > 0) {
@@ -597,7 +633,8 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
             align: 'center',
             valign: 'middle',
             fit: 'shrink',
-            rtlMode: isArabic
+            rtlMode: isArabic,
+            lang: pptxLang
           });
           slide.addText(kpi.label, {
             x: x + 0.16,
@@ -605,12 +642,18 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
             w: cardW - 0.32,
             h: 1.6,
             fontFace,
-            fontSize: bodyPreset.pptxPt - 2,
+            fontSize: fitFontSize([kpi.label], {
+              widthIn: cardW - 0.32,
+              heightIn: 1.45,
+              maxPt: bodyPreset.pptxPt - 2,
+              insetIn: 0.25
+            }),
             color: mutedHex,
             align: 'center',
             valign: 'top',
             fit: 'shrink',
-            rtlMode: isArabic
+            rtlMode: isArabic,
+            lang: pptxLang
           });
         });
       } else if (layout === 'TWO_COL' && slideData.columns?.length >= 2) {
@@ -635,19 +678,28 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
             color: theme.isDarkSlide ? accentHex : primaryHex,
             align: isArabic ? 'right' : 'left',
             fit: 'shrink',
-            rtlMode: isArabic
+            rtlMode: isArabic,
+            lang: pptxLang
+          });
+          const colPt = fitFontSize(col.items, {
+            widthIn: 3.63,
+            heightIn: 2.45,
+            maxPt: Math.max(12, bodyPreset.pptxPt - 2),
+            paraSpacePt: 6,
+            insetIn: 0.6
           });
           const colBullets = col.items.map((item) => ({
             text: item,
             options: {
               bullet: { code: '25C6', color: accentHex },
               fontFace,
-              fontSize: Math.max(12, bodyPreset.pptxPt - 2),
+              fontSize: colPt,
               color: textHex,
               breakLine: true,
               paraSpaceAfter: 6,
               align: isArabic ? 'right' : 'left',
-              rtlMode: isArabic
+              rtlMode: isArabic,
+              lang: pptxLang
             }
           }));
           slide.addText(colBullets, {
@@ -658,7 +710,8 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
             valign: 'top',
             fit: 'shrink',
             margin: [4, 6, 4, 6],
-            rtlMode: isArabic
+            rtlMode: isArabic,
+            lang: pptxLang
           });
         });
       } else if (layout === 'TIMELINE' && slideData.bullets?.length > 0) {
@@ -666,6 +719,12 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         const gap = 0.2;
         const totalW = 8.3;
         const cardW = (totalW - gap * (steps.length - 1)) / steps.length;
+        // One size for every card, small enough for the longest step.
+        const stepPt = Math.min(
+          ...steps.map((t) =>
+            fitFontSize([t], { widthIn: cardW - 0.28, heightIn: 1.85, maxPt: Math.max(12, bodyPreset.pptxPt - 2), insetIn: 0.3 })
+          )
+        );
         steps.forEach((stepText, sIdx) => {
           const posIdx = isArabic ? steps.length - 1 - sIdx : sIdx;
           const x = 0.85 + posIdx * (cardW + gap);
@@ -702,13 +761,14 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
             w: cardW - 0.28,
             h: 2.02,
             fontFace,
-            fontSize: Math.max(12, bodyPreset.pptxPt - 2),
+            fontSize: stepPt,
             color: textHex,
             align: 'center',
             valign: 'middle',
             fit: 'shrink',
             margin: [4, 6, 4, 6],
-            rtlMode: isArabic
+            rtlMode: isArabic,
+            lang: pptxLang
           });
         });
       } else if (layout === 'TABLE' && slideData.table) {
@@ -720,8 +780,10 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
               color: 'FFFFFF',
               fill: { color: primaryHex },
               fontFace,
-              fontSize: Math.max(11, bodyPreset.pptxPt - 3),
-              align: isArabic ? 'right' : 'left'
+              fontSize: tableFontPt,
+              align: isArabic ? 'right' : 'left',
+              rtlMode: isArabic,
+              lang: pptxLang
             }
           })),
           ...slideData.table.rows.map((r, rIdx) =>
@@ -731,8 +793,10 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
                 color: textHex,
                 fill: { color: rIdx % 2 === 0 ? bgHex : surfaceHex },
                 fontFace,
-                fontSize: Math.max(11, bodyPreset.pptxPt - 3),
-                align: isArabic ? 'right' : 'left'
+                fontSize: tableFontPt,
+                align: isArabic ? 'right' : 'left',
+                rtlMode: isArabic,
+                lang: pptxLang
               }
             }))
           )
@@ -764,7 +828,8 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           align: 'center',
           valign: 'middle',
           fit: 'shrink',
-          rtlMode: isArabic
+          rtlMode: isArabic,
+          lang: pptxLang
         });
       } else {
         const itemsList = slideData.bullets.length ? slideData.bullets : [slideData.subtitle || ''];
@@ -784,24 +849,30 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         const isCenteredBlock = (designConfig?.slideAlign || 'center') === 'center';
         const bulletFontSize = fitFontSize(itemsList, {
           widthIn: 7.4,
-          heightIn: 2.6,
+          heightIn: 2.5, // 2.75 box less its top and bottom margins
           maxPt: Math.max(14, bodyPreset.pptxPt + autoBoost)
         });
         const bulletBoxW = isCenteredBlock ? blockWidthFor(itemsList, bulletFontSize, 7.4) : 7.4;
         const bulletBoxX = 1.3 + (7.4 - bulletBoxW) / 2;
-        const bulletObjects = itemsList.map((b) => ({
-          text: b,
-          options: {
-            bullet: { code: '25C6', color: accentHex },
-            fontFace,
-            fontSize: bulletFontSize,
-            color: textHex,
-            breakLine: true,
-            paraSpaceAfter: 12,
-            align: bulletAlign,
-            rtlMode: isArabic
-          }
-        }));
+        // An all-English paragraph (an image prompt in an Arabic deck) is laid
+        // out left-to-right, or its punctuation and numbers get scrambled.
+        const bulletObjects = itemsList.map((b) => {
+          const rtl = isArabic && hasArabic(b);
+          return {
+            text: b,
+            options: {
+              bullet: { code: '25C6', color: accentHex },
+              fontFace,
+              fontSize: bulletFontSize,
+              color: textHex,
+              breakLine: true,
+              paraSpaceAfter: 12,
+              align: rtl ? bulletAlign : 'left',
+              rtlMode: rtl,
+              lang: rtl ? pptxLang : 'en-US'
+            }
+          };
+        });
 
         slide.addText(bulletObjects, {
           x: bulletBoxX,
@@ -811,7 +882,8 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           valign: 'middle',
           fit: 'shrink',
           margin: [6, 10, 6, 10],
-          rtlMode: isArabic
+          rtlMode: isArabic,
+          lang: pptxLang
         });
       }
 
@@ -823,7 +895,9 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         fontFace,
         fontSize: 10,
         color: mutedHex,
-        align: isArabic ? 'left' : 'right'
+        align: isArabic ? 'left' : 'right',
+        rtlMode: isArabic,
+        lang: pptxLang
       });
     }
 

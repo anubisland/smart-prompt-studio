@@ -335,17 +335,15 @@ export default function StepStudio({
                 <ImageIcon size={15} />
                 {exportingType === 'png' ? t.exporting : t.exportPng}
               </button>
-              {['apps', 'research', 'design', 'business'].includes(selectedWorkflow.id) && (
-                <button
-                  type="button"
-                  className="export-btn export-save"
-                  disabled={Boolean(exportingType)}
-                  onClick={() => handleExport('md')}
-                >
-                  <Download size={15} />
-                  {t.exportMd}
-                </button>
-              )}
+              <button
+                type="button"
+                className="export-btn export-save"
+                disabled={Boolean(exportingType)}
+                onClick={() => handleExport('md')}
+              >
+                <Download size={15} />
+                {t.exportMd}
+              </button>
               {['documents', 'content'].includes(selectedWorkflow.id) && (
                 <button
                   type="button"
