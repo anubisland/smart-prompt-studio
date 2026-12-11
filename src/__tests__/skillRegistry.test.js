@@ -59,3 +59,17 @@ describe('compileSkillPrompt — text-only reply rule', () => {
     });
   }
 });
+
+describe('design prompt asks for a single recommended image prompt', () => {
+  const wf = WORKFLOWS.find((w) => w.id === 'design');
+  it('Arabic: one prompt, no alternative or poster sections', () => {
+    const p = compileSkillPrompt(base(wf, { outputLang: 'ar', uiLang: 'ar' }));
+    expect(p).toContain('برومبتاً واحداً فقط');
+    expect(p).not.toMatch(/البرومبت البديل|برومبت الغلاف/);
+  });
+  it('English: exactly one prompt', () => {
+    const p = compileSkillPrompt(base(wf));
+    expect(p).toContain('Give exactly ONE prompt');
+    expect(p).not.toMatch(/Alternative Artistic|Cover \/ Hero/);
+  });
+});

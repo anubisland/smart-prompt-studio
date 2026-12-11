@@ -2607,3 +2607,13 @@ html[dir='rtl'] .model-card:hover {
   font-size: 0.86rem;
   line-height: 1.7;
 }
+
+/* Design workflow: the one next action after the brief */
+.design-next-step {
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e3a8a;
+}

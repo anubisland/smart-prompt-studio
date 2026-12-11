@@ -961,16 +961,14 @@ ${extraValues?.designRules ? `- عناصر مطلوبة أو ممنوعة: ${ext
 قواعد الإبداع والجودة (مهم جداً):
 1. اكتب جميع برومبتات توليد الصور داخل كتل الكود **باللغة الإنجليزية الاحترافية الدقيقة** (لأن Midjourney وGemini Imagen وDALL-E يعطون نتائج أدق وأجمل 10 مرات بالبرومبت الإنجليزي الفني المفصّل مع وصف الخامات والإضاءة والعدسة!).
 2. أدرج دائماً أكواد Hex صريحة لـ 5 ألوان (مثل \`#0B1B3B\`) ليحوّلها تطبيقنا تلقائياً إلى **لوحة ألوان مرئية قابلة للمعاينة**.
-3. قدّم **3 برومبتات متنوعة** (رئيسي فاخر، بديل باستيل/عصري، ونسخة غلاف/بوستر) + قائمة الممنوعات (Negative Prompt).
+3. قدّم **برومبتاً واحداً فقط** هو أفضل اختيار لهذا الطلب، ولا تقدّم بدائل أو نسخاً متعددة؛ المستخدم يريد نتيجة واحدة واضحة ينسخها مباشرة. ضمّن الممنوعات داخل نفس البرومبت في سطر يبدأ بـ \`Avoid:\`.
 
 الهيكل المطلوب بدقة:
 - \`# التوجيه الفني: ...\` + سطر يلخص الطابع البصري.
 - \`## الرؤية البصرية والخامات والإضاءة\`.
 - \`## لوحة الألوان المقترحة\` (5 ألوان كل لون باسمه وكود Hex صريح مثل \`#0B1B3B\`).
-- \`## البرومبت الرئيسي (جاهز للنسخ في Gemini / Midjourney / DALL-E)\` داخل \`\`\`prompt ... \`\`\`.
-- \`## البرومبت البديل (أسلوب ناعم / بديل فني)\` داخل \`\`\`prompt ... \`\`\`.
-- \`## برومبت الغلاف أو البوستر الترويجي\` داخل \`\`\`prompt ... \`\`\`.
-- \`## قائمة الممنوعات (Negative Prompt) وإرشادات المقاسات\`.
+- \`## البرومبت الموصى به (انسخه في Gemini أو ChatGPT لتوليد الصورة)\` داخل كتلة \`\`\`prompt ... \`\`\` واحدة فقط، ينتهي بسطر \`Avoid: ...\`.
+- \`## المقاس وطريقة الاستخدام\` (سطران: المقاس المناسب مثل 1024×1024، وأين تُستخدم الصورة).
 
 ${tuning}
 ابدأ مباشرة بعنوان \`#\` بدون أي مقدمات.`.trim();
@@ -990,10 +988,10 @@ Required Output Structure:
 - \`# Art Direction Brief: ...\` + concise visual concept line.
 - \`## Visual Concept, Materials & Lighting\`.
 - \`## Recommended Color Palette\` (5 colors with explicit 6-digit Hex codes like \`#0B1B3B\`).
-- \`## Primary Image Prompt (Gemini / Midjourney / DALL-E)\` inside \`\`\`prompt ... \`\`\`.
-- \`## Alternative Artistic Variation Prompt\` inside \`\`\`prompt ... \`\`\`.
-- \`## Cover / Hero Poster Prompt\` inside \`\`\`prompt ... \`\`\`.
-- \`## Negative Prompt & Export Guidelines\`.
+- \`## Recommended Image Prompt (paste into Gemini or ChatGPT to generate the image)\` inside ONE \`\`\`prompt ... \`\`\` block, ending with an \`Avoid: ...\` line.
+- \`## Size & Usage\` (two lines: the right size such as 1024×1024, and where the image is used).
+
+Give exactly ONE prompt, the best choice for this brief. No alternatives or variations: the user wants one clear result to copy.
 
 ${tuning}
 Start directly with \`#\` with zero conversational filler.`.trim();
