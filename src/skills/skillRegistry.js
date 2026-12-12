@@ -1085,9 +1085,18 @@ const TEXT_ONLY_RULE = {
   en: 'Final output rule: write your whole reply as plain text in a single message. Do not generate any images, do not browse the web, and do not insert images or links. If image prompts are requested, write them as text inside code blocks only; do not run them. The user will copy your reply with the copy button and paste it into the app.'
 };
 
+// Verses came back in plain "quotes" with labels like «جملة قرآنية محورية:».
+// Every prompt states the scholarly convention once, so any workflow (lecture,
+// deck, book summary) writes them the same way and the studio can style them.
+const QURAN_RULE = {
+  ar: 'قاعدة الآيات والأحاديث: إن وردت آية قرآنية فاكتبها بنصّها المضبوط بالتشكيل الكامل بين القوسين القرآنيين ﴿ ﴾ ثم التوثيق بين معقوفين بهذا الشكل: ﴿لِيَبْلُوَكُمْ أَيُّكُمْ أَحْسَنُ عَمَلًا﴾ [هود: 7]. لا تضعها بين علامات تنصيص عادية ولا تسبقها بعناوين مثل «آية محورية:». والحديث النبوي بين علامتي التنصيص « » مع ذكر راويه أو مخرّجه.',
+  en: 'Verses and hadith: if you quote a Quran verse, write it in Arabic with full diacritics between the Quranic brackets ﴿ ﴾ followed by the reference in square brackets, e.g. ﴿لِيَبْلُوَكُمْ أَيُّكُمْ أَحْسَنُ عَمَلًا﴾ [Hud: 7]. Never use ordinary quotation marks or a label like "Key verse:" for it. Quote hadith in « » with its narrator or source.'
+};
+
 export function compileSkillPrompt(params) {
   const isAr = params.outputLang === 'ar' || (params.outputLang === 'both' && params.uiLang === 'ar');
-  return tidyPrompt(`${compileRawPrompt(params)}\n\n${TEXT_ONLY_RULE[isAr ? 'ar' : 'en']}`);
+  const lang = isAr ? 'ar' : 'en';
+  return tidyPrompt(`${compileRawPrompt(params)}\n\n${QURAN_RULE[lang]}\n\n${TEXT_ONLY_RULE[lang]}`);
 }
 
 const SKILL_COMPILERS = {

@@ -2617,3 +2617,36 @@ html[dir='rtl'] .model-card:hover {
   border: 1px solid #93c5fd;
   color: #1e3a8a;
 }
+
+/* Quran verses: Uthmani-style face, reference smaller in the body font */
+.quran-verse-text {
+  font-family: 'Amiri Quran', 'Amiri', serif;
+  font-size: 1.12em;
+  line-height: 2;
+  font-weight: 400;
+}
+.quran-verse-ref {
+  font-size: 0.8em;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+.slide-number-pill {
+  font-size: 0.78rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid;
+  position: relative;
+  z-index: 1;
+}
+
+/* A verse on a quote slide: centred, no quote mark, a little larger */
+.slide-quote-card.is-verse p {
+  text-align: center;
+  line-height: 2.1;
+}
+.slide-quote-card.is-verse .quran-verse-text {
+  font-size: 1.4em;
+}

@@ -165,3 +165,11 @@ describe('slide editor chunk mapping', () => {
     expect(chunks[slides[4].chunkIndex]).toContain('## ج');
   });
 });
+
+describe('ordered lists keep the author numbering', () => {
+  it('a list interrupted by a verse continues at 3', () => {
+    const doc = parseMarkdownDocument('# T\n1. أ\n2. ب\n\n﴿قُلْ إِنَّ صَلَاتِي﴾ [الأنعام: 162]\n\n3. ج');
+    const lists = doc.blocks.filter((b) => b.type === 'ol');
+    expect(lists.map((l) => l.start)).toEqual([1, 3]);
+  });
+});

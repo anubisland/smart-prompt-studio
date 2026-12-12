@@ -19,11 +19,24 @@ import {
 } from '../skills/themeLibrary';
 import DesignStudioBar from './DesignStudioBar';
 
+// ﴿verse﴾ [surah: ayah]: the verse in the Amiri Quran face, the reference in
+// the body font and smaller, as printed in scholarly works.
+function QuranText({ text }) {
+  const m = text.match(/^(﴿[^﴾]+﴾)\s*(\[[^\]]+\])?$/);
+  return (
+    <span className="quran-verse">
+      <span className="quran-verse-text">{m ? m[1] : text}</span>
+      {m && m[2] && <span className="quran-verse-ref"> {m[2]}</span>}
+    </span>
+  );
+}
+
 function InlineRichText({ text, accentColor }) {
   const tokens = parseInlineTokens(text);
   return tokens.map((token, idx) => {
     if (token.type === 'bold') return <strong key={idx}>{token.value}</strong>;
     if (token.type === 'italic') return <em key={idx}>{token.value}</em>;
+    if (token.type === 'quran') return <QuranText key={idx} text={token.value} />;
     if (token.type === 'code') {
       return (
         <code
@@ -352,13 +365,14 @@ export default function StudioPreview({
                   >
                     {activeSlide.title}
                   </h2>
+                  {/* A pill keeps the number legible where it sits on an ornate frame. */}
                   <span
                     dir="ltr"
+                    className="slide-number-pill"
                     style={{
                       color: c.accent,
-                      fontSize: '0.84rem',
-                      fontWeight: 800,
-                      flexShrink: 0
+                      background: c.bg,
+                      borderColor: c.border
                     }}
                   >
                     {safeSlideIdx + 1} / {slides.length}
@@ -490,19 +504,26 @@ export default function StudioPreview({
                   </div>
                 ) : layout === 'QUOTE' ? (
                   <div className="slide-quote-stage">
-                    <div
-                      className="slide-quote-card"
-                      style={{
-                        background: c.accentSoft,
-                        borderInlineStartColor: c.accent,
-                        color: c.text
-                      }}
-                    >
-                      <span className="slide-quote-mark" style={{ color: c.accent }}>“</span>
-                      <p style={{ fontSize: `calc(1.3rem * ${headingPreset.cssScale})` }}>
-                        {activeSlide.subtitle || activeSlide.bullets[0] || activeSlide.title}
-                      </p>
-                    </div>
+                    {(() => {
+                      const quoteText = activeSlide.subtitle || activeSlide.bullets[0] || activeSlide.title;
+                      // A verse carries its own ﴿ ﴾ brackets: no decorative quote mark.
+                      const isVerse = quoteText.trim().startsWith('﴿');
+                      return (
+                        <div
+                          className={`slide-quote-card ${isVerse ? 'is-verse' : ''}`}
+                          style={{
+                            background: c.accentSoft,
+                            borderInlineStartColor: c.accent,
+                            color: c.text
+                          }}
+                        >
+                          {!isVerse && <span className="slide-quote-mark" style={{ color: c.accent }}>“</span>}
+                          <p style={{ fontSize: `calc(1.3rem * ${headingPreset.cssScale})` }}>
+                            <InlineRichText text={quoteText} accentColor={c.accent} />
+                          </p>
+                        </div>
+                      );
+                    })()}
                   </div>
                 ) : (
                   <div
@@ -1016,7 +1037,7 @@ export default function StudioPreview({
           }
           if (block.type === 'ol') {
             return (
-              <ol key={idx}>
+              <ol key={idx} start={block.start || 1}>
                 {block.items.map((item, i) => (
                   <li key={i} style={{ color: c.text, fontSize: `${bodyPreset.cssPx}px` }}>
                     <InlineRichText text={item} accentColor={c.accent} />
