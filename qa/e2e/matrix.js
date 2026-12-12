@@ -34,3 +34,8 @@ export const TOPICS = {
     content: 'حملة LinkedIn لإطلاق منصة تحليل بيانات تعتمد على Python و SQL'
   }
 };
+
+// A real user picks options that fit the idea; the second option is a neutral,
+// common choice for every card. Shared by the prompt writer and the grader so
+// the expert review checks against the same plan the prompt carried.
+export const answersFor = (wf) => Object.fromEntries(wf.questions.map((q) => [q.id, (q.options[1] || q.options[0]).ar]));

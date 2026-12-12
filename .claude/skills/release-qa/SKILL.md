@@ -32,6 +32,16 @@ So no change is "done" until **we** have run that loop ourselves.
    (overflow, reversed text, verse formatting, empty or redundant slides,
    tiny text) is a bug even if no rule caught it — fix it and **add a rule**
    to `contentRules.js` / `officeChecks.js` so it is caught next time.
+5b. **Expert review and council** — the grader writes each reply's expert
+   checklist (`expert.items`) and note into report.json: target 0 expert
+   fails and a note on every reply; a fail is either a real content gap (the
+   rubric is right) or a rubric false negative (fix the rubric + add the
+   reply shape as a test). For the council, put `<name>.reply1.md` /
+   `reply2.md` (two different models) in a folder, run
+   `COUNCIL_DIR=... COUNCIL_STAGE=merge npm run qa:council`, have an agent
+   answer each `<name>.merge.prompt.txt` into `<name>.merged.md`, then
+   `COUNCIL_STAGE=judge`: the merge must pass at least as many criteria as
+   the best input and keep every verse verbatim (the run fails otherwise).
 6. **Preview** — check at least one Arabic deck and one document in the
    browser preview (slides view, document view, slide editor tabs).
 7. **Independent review** — a separate reviewer agent reviews the diff

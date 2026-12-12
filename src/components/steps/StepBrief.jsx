@@ -1,10 +1,12 @@
 import React from 'react';
 import { Check, FileUp, History, Repeat2, Sparkles, Wand2 } from 'lucide-react';
+import ExpertPlanCard from '../ExpertPlanCard';
 
 export default function StepBrief({
   BackArrow,
   ForwardArrow,
   answers,
+  expertPlan,
   extraFields,
   extraValues,
   fileInputRef,
@@ -280,6 +282,28 @@ export default function StepBrief({
           </div>
         </div>
       )}
+
+      <div className="form-block">
+        <label className="form-label" htmlFor="vision-input">
+          {t.visionLabel}
+        </label>
+        <p className="form-hint">{t.visionHint}</p>
+        <textarea
+          id="vision-input"
+          className="studio-textarea"
+          style={{ minHeight: 80 }}
+          value={extraValues.vision || ''}
+          onChange={(e) =>
+            setExtraValues((prev) => ({
+              ...prev,
+              vision: e.target.value
+            }))
+          }
+          placeholder={t.visionPlaceholder}
+        />
+      </div>
+
+      <ExpertPlanCard plan={expertPlan} t={t} />
 
       <div className="form-block">
         <span className="form-label">{t.outputLangLabel}</span>

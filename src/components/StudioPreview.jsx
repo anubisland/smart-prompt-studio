@@ -508,6 +508,7 @@ export default function StudioPreview({
                       const quoteText = activeSlide.subtitle || activeSlide.bullets[0] || activeSlide.title;
                       // A verse carries its own ﴿ ﴾ brackets: no decorative quote mark.
                       const isVerse = quoteText.trim().startsWith('﴿');
+                      const hasOwnMarks = /^[﴿«“"]/.test(quoteText.trim());
                       return (
                         <div
                           className={`slide-quote-card ${isVerse ? 'is-verse' : ''}`}
@@ -517,7 +518,7 @@ export default function StudioPreview({
                             color: c.text
                           }}
                         >
-                          {!isVerse && <span className="slide-quote-mark" style={{ color: c.accent }}>“</span>}
+                          {!hasOwnMarks && <span className="slide-quote-mark" style={{ color: c.accent }}>“</span>}
                           <p style={{ fontSize: `calc(1.3rem * ${headingPreset.cssScale})` }}>
                             <InlineRichText text={quoteText} accentColor={c.accent} />
                           </p>

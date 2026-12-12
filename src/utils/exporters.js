@@ -822,9 +822,10 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           line: { color: accentHex, pt: 1.8 }
         });
         const quoteText = slideData.subtitle || slideData.bullets[0] || slideData.title;
-        // Verses already carry ﴿ ﴾; wrapping them in “ ” looked like a plain quote.
-        const isVerse = quoteText.trim().startsWith('﴿');
-        slide.addText(isVerse ? quoteText : `“ ${quoteText} ”`, {
+        // Verses (﴿ ﴾) and hadith/quotes already in « » or “ ” carry their own
+        // marks; wrapping them again read “ «…» ”.
+        const hasOwnMarks = /^[﴿«“"]/.test(quoteText.trim());
+        slide.addText(hasOwnMarks ? quoteText : `“ ${quoteText} ”`, {
           x: 1.25,
           y: 1.98,
           w: 7.5,

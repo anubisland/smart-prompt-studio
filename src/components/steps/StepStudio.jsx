@@ -4,6 +4,8 @@ import DesignStudioBar from '../DesignStudioBar';
 import QualityPanel from '../QualityPanel';
 import { handleRichPaste } from '../../clipboard/readClipboard';
 import DesignNextStep from '../DesignNextStep';
+import ExpertCouncil from '../ExpertCouncil';
+import ExpertReviewPanel from '../ExpertReviewPanel';
 import StudioPreview from '../StudioPreview';
 
 export default function StepStudio({
@@ -12,6 +14,10 @@ export default function StepStudio({
   aiResponse,
   designConfig,
   exportingType,
+  expertLang,
+  expertNote,
+  expertPlan,
+  expertReview,
   handleExport,
   handleLoadDemo,
   handlePasteFromClipboard,
@@ -158,6 +164,22 @@ export default function StepStudio({
           )}
 
           <QualityPanel check={responseCheck} modelName={selectedModel.name} lang={lang} t={t} showToast={showToast} />
+
+          <ExpertReviewPanel review={expertReview} note={expertNote} modelName={selectedModel.name} lang={lang} promptLang={expertLang} t={t} showToast={showToast} />
+
+          <ExpertCouncil
+            aiResponse={aiResponse}
+            onReplace={(text) => {
+              setAiResponse(text);
+              setIsCurrentSaved(false);
+            }}
+            workflow={selectedWorkflow}
+            plan={expertPlan}
+            lang={lang}
+            promptLang={expertLang}
+            t={t}
+            showToast={showToast}
+          />
 
           {/* SMART CONTINUATION BANNER — ONLY SHOWN WHEN AI INDICATES A NEXT PART */}
           {hasNextPartCue && (
