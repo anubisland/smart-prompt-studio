@@ -9,7 +9,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "qa:prompts": "vitest run --config qa/e2e/vitest.e2e.config.js qa/e2e/prompts.e2e.js",
+    "qa:grade": "vitest run --config qa/e2e/vitest.e2e.config.js qa/e2e/grade.e2e.js"
   },
   "dependencies": {
     "docx": "^9.5.1",

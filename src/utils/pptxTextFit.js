@@ -5,9 +5,14 @@
 const AVG_CHAR_EM = 0.52; // average glyph width in em; fits Arabic and Latin body fonts
 const LINE_HEIGHT = 1.25;
 
+// Arabic diacritics (tashkeel) and Quranic marks take no horizontal space;
+// counting them made fully vowelled verses look ~40% longer than they are.
+const ZERO_WIDTH = /[\u064B-\u065F\u0670\u06D6-\u06ED\u200E\u200F\u202A-\u202E]/g;
+export const visibleLength = (text) => String(text).replace(ZERO_WIDTH, '').length;
+
 function linesNeeded(text, fontPt, widthIn) {
   const charsPerLine = Math.max(8, Math.floor((widthIn * 72) / (fontPt * AVG_CHAR_EM)));
-  return Math.max(1, Math.ceil(text.length / charsPerLine));
+  return Math.max(1, Math.ceil(visibleLength(text) / charsPerLine));
 }
 
 // Estimated height in points of paragraphs set at fontPt in a box whose text
@@ -29,7 +34,7 @@ export function fitFontSize(items, { widthIn, heightIn, maxPt, minPt = 11, paraS
 // list can be one block in the middle of the slide with its lines aligned at
 // the start, instead of every line centered on its own.
 export function blockWidthFor(items, fontPt, maxWidthIn) {
-  const longest = Math.max(0, ...items.map((t) => t.length));
+  const longest = Math.max(0, ...items.map((t) => visibleLength(t)));
   const textIn = (longest * fontPt * AVG_CHAR_EM) / 72;
   return Math.min(maxWidthIn, textIn + 0.75); // bullet glyph + margins
 }

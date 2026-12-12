@@ -57,3 +57,20 @@ describe('dense two-column slides', () => {
     expect(out[0].layout).toBe('BULLETS');
   });
 });
+
+import { splitDenseBulletSlides } from '../utils/pptxTables';
+
+describe('dense bullet slides', () => {
+  const para = 'شرح مطوّل لفكرة من أفكار المحاضرة مع مثال واقعي من حياة الطلاب وتطبيق عملي واضح يمكن قياسه. '.repeat(2);
+  it('keeps a question with its answer options', () => {
+    const bullets = [para, para, para, 'سبب تسمية الموطأ بهذا الاسم هو:', 'أ) التوطئة', 'ب) التسهيل', 'ج) الموافقة'];
+    const pages = splitDenseBulletSlides([{ layout: 'BULLETS', title: 'اختبار', bullets }], '(تابع)');
+    const withQuestion = pages.find((p) => p.bullets.some((b) => b.endsWith('هو:')));
+    expect(withQuestion.bullets).toContain('أ) التوطئة');
+  });
+  it('leaves no one-line orphan page', () => {
+    const pages = splitDenseBulletSlides([{ layout: 'BULLETS', title: 'م', bullets: [para, para, para, para, 'سطر أخير'] }], '(تابع)');
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages.every((p) => p.bullets.length >= 2)).toBe(true);
+  });
+});
