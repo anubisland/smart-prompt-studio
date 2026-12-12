@@ -253,7 +253,7 @@ export async function buildDocxBlob(parsed, { workflowTitle, designConfig }) {
             indent: isArabic ? { right: 320 } : { left: 320 },
             children: [
               new TextRun({
-                text: `${idx + 1}. `, // one space, as for bullets above
+                text: `${(block.start || 1) + idx}. `, // one space, as for bullets above
                 font,
                 bold: true,
                 size: bodyPreset.docxHalfPt,
@@ -816,7 +816,10 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           fill: { color: accentSoftHex, transparency: accentSoftTrans },
           line: { color: accentHex, pt: 1.8 }
         });
-        slide.addText(`“ ${slideData.subtitle || slideData.bullets[0] || slideData.title} ”`, {
+        const quoteText = slideData.subtitle || slideData.bullets[0] || slideData.title;
+        // Verses already carry ﴿ ﴾; wrapping them in “ ” looked like a plain quote.
+        const isVerse = quoteText.trim().startsWith('﴿');
+        slide.addText(isVerse ? quoteText : `“ ${quoteText} ”`, {
           x: 1.25,
           y: 1.98,
           w: 7.5,

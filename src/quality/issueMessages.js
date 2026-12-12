@@ -66,6 +66,7 @@ const ISSUES = {
 };
 
 const FIXES = {
+  normalizedQuranQuotes: { ar: 'كتابة الآيات بين القوسين القرآنيين ﴿ ﴾ مع التوثيق', en: 'Wrote verses in Quranic brackets ﴿ ﴾ with references' },
   unwrappedFence: { ar: 'إزالة إطار الكود المحيط بالرد', en: 'Removed the code fence around the reply' },
   droppedPreamble: { ar: 'حذف المقدمة الحوارية', en: 'Removed the chatty preamble' },
   droppedClosingChatter: { ar: 'حذف الخاتمة الحوارية', en: 'Removed the chatty sign-off' },

@@ -23,7 +23,7 @@ export function extractHexColors(text = '') {
 
 export function parseInlineTokens(text = '') {
   const tokens = [];
-  const regex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
+  const regex = /(﴿[^﴾]+﴾(?:\s*\[[^\]\n]{1,40}\])?|\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
   let lastIndex = 0;
   let match;
 
@@ -32,7 +32,10 @@ export function parseInlineTokens(text = '') {
       tokens.push({ type: 'text', value: text.slice(lastIndex, match.index) });
     }
     const raw = match[0];
-    if (raw.startsWith('**') && raw.endsWith('**')) {
+    if (raw.startsWith('﴿')) {
+      // A verse and its reference ([هود: 7]) stay together as one token.
+      tokens.push({ type: 'quran', value: raw });
+    } else if (raw.startsWith('**') && raw.endsWith('**')) {
       tokens.push({ type: 'bold', value: raw.slice(2, -2) });
     } else if (raw.startsWith('`') && raw.endsWith('`')) {
       tokens.push({ type: 'code', value: raw.slice(1, -1) });
@@ -186,12 +189,15 @@ export function parseMarkdownDocument(rawText = '') {
 
     // Ordered list
     if (/^\d+[.)]\s+/.test(trimmed)) {
+      // Keep the author's numbering: a list interrupted by a verse or a
+      // paragraph continues at 3, not back at 1.
+      const start = parseInt(trimmed, 10) || 1;
       const items = [];
       while (i < lines.length && /^\d+[.)]\s+/.test(lines[i].trim())) {
         items.push(lines[i].trim().replace(/^\d+[.)]\s+/, ''));
         i++;
       }
-      blocks.push({ type: 'ol', items });
+      blocks.push({ type: 'ol', items, start });
       continue;
     }
 

@@ -1,3 +1,5 @@
+import { isSurahName } from './surahNames';
+
 // Repairs the common ways chat models drift from the output contract before
 // the text reaches the parser. Pure: returns the repaired text plus the list
 // of fixes applied, so the studio can tell the user what it changed.
@@ -86,6 +88,21 @@ function normalizeLayoutTags(text, fixes) {
   return out;
 }
 
+// "لِيَبْلُوَكُمْ…" (سورة هود، الآية 7)  →  ﴿لِيَبْلُوَكُمْ…﴾ [هود: 7]
+// A lead-in label such as «جملة قرآنية محورية:» is dropped; «قال تعالى:» is kept.
+const QUOTED_VERSE =
+  /(?:(?:جملة|آية)\s+قرآنية(?:\s+محورية)?\s*:\s*)?["“”«]\s*([^"“”«»\n]{3,400}?)\s*["“”»]\s*[(\[]\s*(?:سورة\s+)?([\u0600-\u06FF ]{2,20}?)\s*[،,:]\s*(?:الآيات|الآية|آيات|آية)?\s*([\d٠-٩]+(?:\s*[-–]\s*[\d٠-٩]+)?)\s*[)\]]/g;
+
+function normalizeQuranQuotes(text, fixes) {
+  // Only a real surah name makes it a verse; any other source (a hadith
+  // collection, an author, a year) leaves the quotation untouched.
+  const out = text.replace(QUOTED_VERSE, (whole, verse, surah, ayah) =>
+    isSurahName(surah) ? `﴿${verse.trim()}﴾ [${surah.trim()}: ${ayah.replace(/\s+/g, '')}]` : whole
+  );
+  if (out !== text) fixes.push('normalizedQuranQuotes');
+  return out;
+}
+
 export function normalizeResponse(raw = '', { slides = true } = {}) {
   const fixes = [];
   let text = raw.replace(/\r\n/g, '\n').replace(/\u200f|\u200e|\ufeff/g, '').trim();
@@ -104,5 +121,6 @@ export function normalizeResponse(raw = '', { slides = true } = {}) {
   text = dropClosingChatter(text, fixes);
   text = unwrapWholeFence(text, fixes);
   text = normalizeSeparators(text, fixes);
+  text = normalizeQuranQuotes(text, fixes);
   return { text, fixes };
 }
