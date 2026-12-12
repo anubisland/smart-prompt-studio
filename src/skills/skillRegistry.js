@@ -1,4 +1,6 @@
 import { analyzeSourceContent } from './contentAnalyzer';
+import { buildExpertPlan } from '../expert/expertPlan';
+import { buildExpertBlock } from '../expert/expertPrompt';
 
 export const HANDOFF_TARGETS = {
   lectures: [
@@ -1080,7 +1082,7 @@ function tidyPrompt(text) {
 // request in ChatGPT returned renders, web photos and prompts mixed together),
 // leaving the user unsure what to copy back. Every prompt ends by asking for
 // one plain-text reply the user can copy with the chat's copy button.
-const TEXT_ONLY_RULE = {
+export const TEXT_ONLY_RULE = {
   ar: 'قاعدة الإخراج النهائية: اكتب ردك كاملاً نصاً فقط في رسالة واحدة. لا تولّد أي صور، ولا تبحث في الإنترنت، ولا تُدرج صوراً أو روابط. إن طُلبت برومبتات صور فاكتبها نصاً داخل كتل الكود فقط دون تنفيذها. سينسخ المستخدم ردك بزر النسخ ويلصقه في التطبيق.',
   en: 'Final output rule: write your whole reply as plain text in a single message. Do not generate any images, do not browse the web, and do not insert images or links. If image prompts are requested, write them as text inside code blocks only; do not run them. The user will copy your reply with the copy button and paste it into the app.'
 };
@@ -1088,7 +1090,7 @@ const TEXT_ONLY_RULE = {
 // Verses came back in plain "quotes" with labels like «جملة قرآنية محورية:».
 // Every prompt states the scholarly convention once, so any workflow (lecture,
 // deck, book summary) writes them the same way and the studio can style them.
-const QURAN_RULE = {
+export const QURAN_RULE = {
   ar: 'قاعدة الآيات والأحاديث: إن وردت آية قرآنية فاكتبها بنصّها المضبوط بالتشكيل الكامل بين القوسين القرآنيين ﴿ ﴾ ثم التوثيق بين معقوفين بهذا الشكل: ﴿لِيَبْلُوَكُمْ أَيُّكُمْ أَحْسَنُ عَمَلًا﴾ [هود: 7]. لا تضعها بين علامات تنصيص عادية ولا تسبقها بعناوين مثل «آية محورية:». والحديث النبوي بين علامتي التنصيص « » مع ذكر راويه أو مخرّجه.',
   en: 'Verses and hadith: if you quote a Quran verse, write it in Arabic with full diacritics between the Quranic brackets ﴿ ﴾ followed by the reference in square brackets, e.g. ﴿لِيَبْلُوَكُمْ أَيُّكُمْ أَحْسَنُ عَمَلًا﴾ [Hud: 7]. Never use ordinary quotation marks or a label like "Key verse:" for it. Quote hadith in « » with its narrator or source.'
 };
@@ -1096,7 +1098,21 @@ const QURAN_RULE = {
 export function compileSkillPrompt(params) {
   const isAr = params.outputLang === 'ar' || (params.outputLang === 'both' && params.uiLang === 'ar');
   const lang = isAr ? 'ar' : 'en';
-  return tidyPrompt(`${compileRawPrompt(params)}\n\n${QURAN_RULE[lang]}\n\n${TEXT_ONLY_RULE[lang]}`);
+  return tidyPrompt(`${compileRawPrompt(params)}\n\n${expertBlockFor(params, lang)}\n\n${QURAN_RULE[lang]}\n\n${TEXT_ONLY_RULE[lang]}`);
+}
+
+// The studio's own expert plan (and the user's vision) goes after the skill's
+// contract and before the two closing rules, which must stay last.
+function expertBlockFor(params, lang) {
+  const extraValues = params.extraValues || {};
+  const plan = buildExpertPlan(params.workflow.id, {
+    idea: params.idea || '',
+    answers: params.answers || {},
+    extraValues,
+    sourceAnalysis: params.sourceContent ? analyzeSourceContent(params.sourceContent) : null,
+    lang
+  });
+  return buildExpertBlock({ plan, vision: extraValues.vision || '', lang });
 }
 
 const SKILL_COMPILERS = {

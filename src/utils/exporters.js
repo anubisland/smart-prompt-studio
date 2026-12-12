@@ -18,7 +18,7 @@ import { jsPDF } from 'jspdf';
 import { bidiSafeDocument, bidiSafeSlide, brandFooter, brandKicker, hasArabic, slideFooter } from './bidiText';
 import { blockWidthFor, fitFontSize } from './pptxTextFit';
 import { officeFontFor } from './officeFonts';
-import { paginateTableSlides, splitDenseTwoColSlides } from './pptxTables';
+import { paginateTableSlides, splitDenseBulletSlides, splitDenseTwoColSlides } from './pptxTables';
 import { parseInlineTokens, stripMarkdown } from './markdownParser';
 import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
 import { renderBackdropPngDataUrl } from '../skills/backdropRenderer';
@@ -423,11 +423,13 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
   const bodyPreset =
     SIZE_PRESETS.body.find((s) => s.id === designConfig?.bodySize) || SIZE_PRESETS.body[1];
   const tableFontPt = Math.max(11, bodyPreset.pptxPt - 3);
+  const continuedLabel = (slides[0]?.isArabic ?? true) ? '(تابع)' : '(cont.)';
   slides = splitDenseTwoColSlides(slides);
+  slides = splitDenseBulletSlides(slides, continuedLabel);
   slides = paginateTableSlides(
     slides,
     { widthIn: 8.3, maxHeightIn: 3.4, fontPt: tableFontPt },
-    (slides[0]?.isArabic ?? true) ? '(تابع)' : '(cont.)'
+    continuedLabel
   );
 
   const pptx = new PptxGenJS();
@@ -513,7 +515,7 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           w: 8.2,
           h: 0.95,
           fontFace,
-          fontSize: bodyPreset.pptxPt + 1,
+          fontSize: fitFontSize([slideData.subtitle || slideData.bullets[0]], { widthIn: 8.2, heightIn: 0.85, maxPt: bodyPreset.pptxPt + 1, minPt: 11, insetIn: 0.2, paraSpacePt: 0 }),
           color: useLightCoverText ? 'E2E8F0' : mutedHex,
           align: 'center',
           valign: 'middle',
@@ -546,8 +548,9 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         y: 0.8,
         w: 8.2,
         h: 0.8,
+        // Long titles shrink to fit the box instead of wrapping out of it.
         fontFace,
-        fontSize: headingPreset.pptxPt + 3,
+        fontSize: fitFontSize([slideData.title], { widthIn: 8.2, heightIn: 0.7, maxPt: headingPreset.pptxPt + 3, minPt: 13, insetIn: 0.2, paraSpacePt: 0 }),
         bold: true,
         color: useLightCoverText ? accentHex : primaryHex,
         align: isArabic ? 'right' : 'left',
@@ -594,8 +597,10 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         y: hasArtwork ? 0.88 : 0.14,
         w: 7.9,
         h: 0.6,
+        // Long titles ("… (MVP مقابل المرحلة الثانية) (تابع)") wrapped to two
+        // lines in a one-line band; size them to the band instead.
         fontFace,
-        fontSize: headingPreset.pptxPt,
+        fontSize: fitFontSize([slideData.title], { widthIn: 7.9, heightIn: 0.5, maxPt: headingPreset.pptxPt, minPt: 11, insetIn: 0.2, paraSpacePt: 0 }),
         bold: true,
         color: hasArtwork ? (theme.isDarkSlide ? 'FFFFFF' : primaryHex) : 'FFFFFF',
         align: 'center',
@@ -817,9 +822,10 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
           line: { color: accentHex, pt: 1.8 }
         });
         const quoteText = slideData.subtitle || slideData.bullets[0] || slideData.title;
-        // Verses already carry ﴿ ﴾; wrapping them in “ ” looked like a plain quote.
-        const isVerse = quoteText.trim().startsWith('﴿');
-        slide.addText(isVerse ? quoteText : `“ ${quoteText} ”`, {
+        // Verses (﴿ ﴾) and hadith/quotes already in « » or “ ” carry their own
+        // marks; wrapping them again read “ «…» ”.
+        const hasOwnMarks = /^[﴿«“"]/.test(quoteText.trim());
+        slide.addText(hasOwnMarks ? quoteText : `“ ${quoteText} ”`, {
           x: 1.25,
           y: 1.98,
           w: 7.5,
@@ -850,8 +856,11 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
         // narrows the box to the longest line and centers the box instead.
         const bulletAlign = isArabic ? 'right' : 'left';
         const isCenteredBlock = (designConfig?.slideAlign || 'center') === 'center';
+        // Geometry of the bullet box as written below: margins 6/10pt and the
+        // 0.375in bullet indent leave 7.4 − 0.6in of text width.
         const bulletFontSize = fitFontSize(itemsList, {
           widthIn: 7.4,
+          insetIn: 0.6,
           heightIn: 2.5, // 2.75 box less its top and bottom margins
           maxPt: Math.max(14, bodyPreset.pptxPt + autoBoost)
         });

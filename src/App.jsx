@@ -14,6 +14,8 @@ import { AI_MODELS } from './data/aiModels';
 import { APP_VERSION } from './config/version';
 import { parseMarkdownDocument, parseSlidesFromMarkdown } from './utils/markdownParser';
 import { checkResponse } from './quality/responseCheck';
+import { buildExpertPlan } from './expert/expertPlan';
+import { extractExpertNote, reviewContent } from './expert/expertReview';
 import { readClipboardMarkdown } from './clipboard/readClipboard';
 import { countWords } from './books/bookSplitter';
 import { getDefaultThemeForWorkflow, getThemeById } from './skills/themeLibrary';
@@ -365,6 +367,18 @@ export default function App() {
     () => checkResponse(aiResponse, selectedWorkflow.id),
     [aiResponse, selectedWorkflow.id]
   );
+  // The expert house: a plan before the AI (shown in step 2, also sent inside
+  // the prompt) and a content review of the reply after it.
+  const expertLang = outputLang === 'both' ? lang : outputLang;
+  const expertPlan = useMemo(
+    () => buildExpertPlan(selectedWorkflow.id, { idea, answers, extraValues, sourceAnalysis: inputMode === 'source' ? sourceAnalysis : null, lang }),
+    [selectedWorkflow.id, idea, answers, extraValues, inputMode, sourceAnalysis, lang]
+  );
+  const expertReview = useMemo(
+    () => reviewContent(selectedWorkflow.id, responseCheck.text, expertPlan),
+    [selectedWorkflow.id, responseCheck, expertPlan]
+  );
+  const expertNote = useMemo(() => extractExpertNote(responseCheck.text), [responseCheck]);
   const parsedDoc = useMemo(() => parseMarkdownDocument(responseCheck.text), [responseCheck]);
   const parsedSlides = useMemo(() => parseSlidesFromMarkdown(responseCheck.text), [responseCheck]);
   const hasNextPartCue = useMemo(() => {
@@ -699,6 +713,7 @@ export default function App() {
             BackArrow={BackArrow}
             ForwardArrow={ForwardArrow}
             answers={answers}
+            expertPlan={expertPlan}
             extraFields={extraFields}
             extraValues={extraValues}
             fileInputRef={fileInputRef}
@@ -758,6 +773,10 @@ export default function App() {
             aiResponse={aiResponse}
             designConfig={designConfig}
             exportingType={exportingType}
+            expertLang={expertLang}
+            expertNote={expertNote}
+            expertPlan={expertPlan}
+            expertReview={expertReview}
             handleExport={handleExport}
             handleLoadDemo={handleLoadDemo}
             handlePasteFromClipboard={handlePasteFromClipboard}

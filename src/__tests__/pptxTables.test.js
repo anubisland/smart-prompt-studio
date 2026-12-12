@@ -30,15 +30,18 @@ describe('several tables under one heading', () => {
   it('are parsed as separate table slides, so the preview shows every table', () => {
     const md = '# P\n## التقديرات\nالتكاليف:\n| البند | المبلغ |\n|---|---|\n| ديكور | 180,000 |\nالإيرادات:\n| المصدر | % | المبلغ |\n|---|---|---|\n| المقهى | 79% | 131,400 |';
     const slides = parseSlidesFromMarkdown(md);
-    expect(slides[1].table.headers).toEqual(['البند', 'المبلغ']);
-    expect(slides[2].title).toBe('التقديرات (تابع)');
-    expect(slides[2].table.headers).toEqual(['المصدر', '%', 'المبلغ']);
-    expect(slides.map((x) => x.index)).toEqual([1, 2, 3]);
+    // The lead-in lines («التكاليف:», «الإيرادات:») are content too.
+    expect(slides[1].bullets).toEqual(['التكاليف:', 'الإيرادات:']);
+    expect(slides[2].table.headers).toEqual(['البند', 'المبلغ']);
+    expect(slides[3].title).toBe('التقديرات (تابع)');
+    expect(slides[3].table.headers).toEqual(['المصدر', '%', 'المبلغ']);
+    expect(slides.map((x) => x.index)).toEqual([1, 2, 3, 4]);
   });
   it('each gets its own slide on export', () => {
     const md = '# P\n## التقديرات\n| a | b |\n|---|---|\n| 1 | 2 |\nنص\n| c | d |\n|---|---|\n| 3 | 4 |';
     const out = paginateTableSlides(parseSlidesFromMarkdown(md), geo, '(تابع)');
-    expect(out.map((x) => x.title)).toEqual(['P', 'التقديرات', 'التقديرات (تابع)']);
+    expect(out.map((x) => x.title)).toEqual(['P', 'التقديرات', 'التقديرات', 'التقديرات (تابع)']);
+    expect(out[1].bullets).toEqual(['نص']);
   });
 });
 
@@ -55,5 +58,32 @@ describe('dense two-column slides', () => {
     const out = splitDenseTwoColSlides(s);
     expect(out.map((x) => x.title)).toEqual(['الفصول: المقدمة', 'الفصول: الفصل الأول']);
     expect(out[0].layout).toBe('BULLETS');
+  });
+});
+
+import { splitDenseBulletSlides } from '../utils/pptxTables';
+
+describe('dense bullet slides', () => {
+  const para = 'شرح مطوّل لفكرة من أفكار المحاضرة مع مثال واقعي من حياة الطلاب وتطبيق عملي واضح يمكن قياسه. '.repeat(2);
+  it('keeps a question with its answer options', () => {
+    const bullets = [para, para, para, 'سبب تسمية الموطأ بهذا الاسم هو:', 'أ) التوطئة', 'ب) التسهيل', 'ج) الموافقة'];
+    const pages = splitDenseBulletSlides([{ layout: 'BULLETS', title: 'اختبار', bullets }], '(تابع)');
+    const withQuestion = pages.find((p) => p.bullets.some((b) => b.endsWith('هو:')));
+    expect(withQuestion.bullets).toContain('أ) التوطئة');
+  });
+  it('leaves no one-line orphan page', () => {
+    const pages = splitDenseBulletSlides([{ layout: 'BULLETS', title: 'م', bullets: [para, para, para, para, 'سطر أخير'] }], '(تابع)');
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages.every((p) => p.bullets.length >= 2)).toBe(true);
+  });
+});
+
+describe('quiz questions stay whole', () => {
+  it('a question ending in ؟ keeps all its options on one slide', () => {
+    const para = 'شرح مطوّل لفكرة من أفكار المحاضرة مع مثال واقعي وتطبيق عملي واضح يمكن قياسه. '.repeat(2);
+    const bullets = [para, para, 'في أي مدينة ولد الإمام مالك وتوفي؟', 'أ) مكة المكرمة', 'ب) المدينة المنورة', 'ج) البصرة', 'د) القيروان', para];
+    const pages = splitDenseBulletSlides([{ layout: 'BULLETS', title: 'اختبار', bullets }], '(تابع)');
+    const page = pages.find((p) => p.bullets.some((b) => b.endsWith('وتوفي؟')));
+    expect(page.bullets).toEqual(expect.arrayContaining(['أ) مكة المكرمة', 'د) القيروان']));
   });
 });

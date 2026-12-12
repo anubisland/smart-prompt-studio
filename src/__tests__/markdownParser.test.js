@@ -160,9 +160,10 @@ describe('slide editor chunk mapping', () => {
     const md = '# P\n\n## أ\n- x\n\n## ب\nنص\n| a | b |\n|---|---|\n| 1 | 2 |\nنص\n| c | d |\n|---|---|\n| 3 | 4 |\n\n## ج\n- y';
     const chunks = splitSlideChunks(md);
     const slides = parseSlidesFromMarkdown(md);
-    expect(slides.map((s) => s.chunkIndex)).toEqual([0, 1, 2, 2, 3]);
+    // Chunk 2 = an intro line («نص») + two tables: bullets slide, table, table.
+    expect(slides.map((s) => s.chunkIndex)).toEqual([0, 1, 2, 2, 2, 3]);
     expect(slides[3].isContinuation).toBe(true);
-    expect(chunks[slides[4].chunkIndex]).toContain('## ج');
+    expect(chunks[slides[5].chunkIndex]).toContain('## ج');
   });
 });
 
@@ -171,5 +172,41 @@ describe('ordered lists keep the author numbering', () => {
     const doc = parseMarkdownDocument('# T\n1. أ\n2. ب\n\n﴿قُلْ إِنَّ صَلَاتِي﴾ [الأنعام: 162]\n\n3. ج');
     const lists = doc.blocks.filter((b) => b.type === 'ol');
     expect(lists.map((l) => l.start)).toEqual([1, 3]);
+  });
+});
+
+describe('no silent content loss on slides', () => {
+  it('keeps every bullet of a long slide', () => {
+    const md = '# D\n## اختبار\n' + Array.from({ length: 12 }, (_, i) => `- بند ${i + 1}`).join('\n');
+    expect(parseSlidesFromMarkdown(md)[1].bullets).toHaveLength(12);
+  });
+});
+
+describe('no slide layout drops content', () => {
+  it('a table slide with explanatory bullets keeps both', () => {
+    const md = '# D\n## الملخص التنفيذي\n- الفكرة: مقهى مختص\n- الفرصة: سوق نامٍ\n| البند | القيمة |\n|---|---|\n| الاستثمار | 560,000 |';
+    const s = parseSlidesFromMarkdown(md);
+    expect(s.map((x) => x.layout)).toEqual(['COVER', 'BULLETS', 'TABLE']);
+    expect(s[1].bullets).toEqual(['الفكرة: مقهى مختص', 'الفرصة: سوق نامٍ']);
+  });
+  it('a cover with several lines keeps them all', () => {
+    const s = parseSlidesFromMarkdown('# عنوان\n- سطر أول\n- سطر ثان\n- سطر ثالث\n## ب\n- x');
+    const all = s.flatMap((x) => [x.subtitle, ...x.bullets]).filter(Boolean);
+    expect(all).toEqual(expect.arrayContaining(['سطر أول', 'سطر ثان', 'سطر ثالث']));
+  });
+  it('a KPI slide keeps non-metric lines', () => {
+    const s = parseSlidesFromMarkdown('# D\n---\n[LAYOUT: KPI]\n## أرقام\n- 38% | أ\n- 12 | ب\n- 7 | ج\n- ملاحظة مهمة على الأرقام\n---\n## ج\n- y');
+    expect(s.some((x) => x.bullets.includes('ملاحظة مهمة على الأرقام') && x.layout === 'BULLETS')).toBe(true);
+  });
+});
+
+describe('sub-sections and cover tables are not dropped', () => {
+  it('### sections on a bullet slide become lead-in lines with their items', () => {
+    const s = parseSlidesFromMarkdown('# D\n## اختبار\n- سؤال 1\n### نموذج الإجابة\n- ب: لأنه قابل للقياس\n## ج\n- y');
+    expect(s[1].bullets).toEqual(['سؤال 1', 'نموذج الإجابة:', 'ب: لأنه قابل للقياس']);
+  });
+  it('a table under the main title gets its own slide', () => {
+    const s = parseSlidesFromMarkdown('# تقرير\n| البند | التفاصيل |\n|---|---|\n| التاريخ | اليوم |\n## أ\n- x');
+    expect(s.some((x) => x.layout === 'TABLE' && x.table.rows[0][0] === 'التاريخ')).toBe(true);
   });
 });

@@ -30,3 +30,11 @@ describe('blockWidthFor', () => {
     expect(blockWidthFor(['x'.repeat(300)], 18, 7.4)).toBe(7.4);
   });
 });
+
+import { visibleLength } from '../utils/pptxTextFit';
+
+describe('visibleLength', () => {
+  it('ignores Arabic diacritics, which take no width', () => {
+    expect(visibleLength('وَمَا خَلَقْتُ')).toBe('وما خلقت'.length);
+  });
+});

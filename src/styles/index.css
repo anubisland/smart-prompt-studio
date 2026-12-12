@@ -2650,3 +2650,36 @@ html[dir='rtl'] .model-card:hover {
 .slide-quote-card.is-verse .quran-verse-text {
   font-size: 1.4em;
 }
+
+/* Expert house: plan (step 2), expert report and council (step 4) */
+.expert-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fbf8ee;
+  border: 1px solid var(--gold-200);
+  color: #3f3a2a;
+}
+.expert-card-head { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: start; }
+.expert-card-toggle { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; text-decoration: underline; }
+.expert-plan-title { margin: 6px 0 0; font-weight: 700; font-size: 0.88rem; }
+.expert-plan-list { margin: 0; padding-inline-start: 22px; font-size: 0.86rem; line-height: 1.7; }
+.expert-budget { margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; background: var(--gold-200); font-size: 0.76rem; }
+.expert-purpose { opacity: 0.8; font-size: 0.82rem; }
+.expert-review.all-pass { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+.expert-review.has-fails { background: #fff7ed; border-color: #fdba74; color: #7c2d12; }
+.expert-checklist li.pass .expert-mark { color: #059669; font-weight: 700; }
+.expert-checklist li.fail .expert-mark { color: #dc2626; font-weight: 700; }
+.expert-council { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
+.council-slot { display: flex; flex-direction: column; gap: 4px; }
+.expert-table-wrap { overflow-x: auto; }
+.expert-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+.expert-table th, .expert-table td { padding: 6px 8px; border-bottom: 1px solid var(--border-soft); text-align: center; }
+.expert-table th:first-child, .expert-table td:first-child { text-align: start; }
+.expert-table th.best { background: var(--gold-200); }
+.expert-table td.pass { color: #059669; font-weight: 700; }
+.expert-table td.fail { color: #dc2626; font-weight: 700; }
+.expert-best-tag { font-size: 0.72rem; font-weight: 400; }
