@@ -259,6 +259,61 @@ export function splitSlideChunks(text) {
   return rawChunks;
 }
 
+// A layout shows only part of a slide's content: a TABLE slide drew the table
+// and dropped its explanatory bullets, a COVER kept one subtitle line, a KPI
+// slide only the metric lines, a QUOTE only its first line. Whatever the
+// layout cannot show moves to a BULLETS slide beside it instead of vanishing.
+function separateMixedContent(slide) {
+  const asBullets = (bullets, extra = {}) => ({
+    ...slide, layout: 'BULLETS', isCover: false, subtitle: '', kpis: [], columns: [], table: null,
+    bullets, notes: '', isContinuation: true, ...extra
+  });
+  // ### sub-sections only render as columns on a TWO_COL slide; anywhere else
+  // they were dropped. Fold them into the bullets as a lead-in line + items.
+  if (slide.layout !== 'TWO_COL' && slide.columns.length) {
+    const folded = slide.columns.flatMap((c) => [`${c.heading}:`, ...c.items]);
+    slide = { ...slide, bullets: [...slide.bullets, ...folded], columns: [] };
+  }
+  // A third column (or more) has no place on a two-column slide: pair them.
+  if (slide.layout === 'TWO_COL' && slide.columns.length > 2) {
+    const pairs = [];
+    for (let i = 0; i < slide.columns.length; i += 2) pairs.push(slide.columns.slice(i, i + 2));
+    return pairs.flatMap((cols, i) =>
+      separateMixedContent({ ...slide, columns: cols, bullets: i ? [] : slide.bullets, notes: i ? '' : slide.notes, isContinuation: i > 0 })
+    );
+  }
+  const { layout, bullets } = slide;
+  // A cover shows title + subtitle only: a table under the main title (report
+  // metadata) gets its own slide.
+  if (layout === 'COVER' && slide.table) {
+    const tableSlide = { ...slide, layout: 'TABLE', isCover: false, subtitle: '', bullets: [], kpis: [], notes: '', isContinuation: true };
+    return [...separateMixedContent({ ...slide, table: null }), tableSlide];
+  }
+  if (layout === 'TABLE' && slide.table && bullets.length) {
+    return [asBullets(bullets, { notes: slide.notes, isContinuation: false }), { ...slide, bullets: [], notes: '', isContinuation: true }];
+  }
+  if (layout === 'COVER' && bullets.length > (slide.subtitle ? 0 : 1)) {
+    const rest = slide.subtitle ? bullets : bullets.slice(1);
+    return [{ ...slide, bullets: slide.subtitle ? [] : bullets.slice(0, 1) }, asBullets(rest)];
+  }
+  if (layout === 'KPI') {
+    const shown = new Set(slide.kpis.map((k) => `${k.metric}|${k.label}`));
+    const rest = bullets.filter((b) => {
+      const [m, ...l] = b.split('|');
+      return !shown.has(`${m.trim()}|${l.join('|').trim()}`);
+    });
+    if (rest.length) return [{ ...slide, bullets: bullets.filter((b) => !rest.includes(b)) }, asBullets(rest)];
+  }
+  if (layout === 'QUOTE' && bullets.length > (slide.subtitle ? 0 : 1)) {
+    const rest = slide.subtitle ? bullets : bullets.slice(1);
+    return [{ ...slide, bullets: slide.subtitle ? [] : bullets.slice(0, 1) }, asBullets(rest)];
+  }
+  if (layout === 'TWO_COL' && slide.columns.length >= 2 && bullets.length) {
+    return [asBullets(bullets, { notes: slide.notes, isContinuation: false }), { ...slide, bullets: [], notes: '', isContinuation: true }];
+  }
+  return [slide];
+}
+
 export function parseSlidesFromMarkdown(rawText = '') {
   const clean = rawText.replace(/\r\n/g, '\n').trim();
   if (!clean) return [];
@@ -390,7 +445,9 @@ export function parseSlidesFromMarkdown(rawText = '') {
       isCover,
       title: title || (isArabic ? `شريحة ${idx + 1}` : `Slide ${idx + 1}`),
       subtitle,
-      bullets: bullets.slice(0, 7),
+      // No cap: a limit of 7 silently dropped content (quiz options went
+      // missing). Dense slides are split into continuation slides on export.
+      bullets,
       kpis,
       columns: columns.slice(0, 2),
       table,
@@ -405,7 +462,7 @@ export function parseSlidesFromMarkdown(rawText = '') {
   const continued = isArabic ? '(تابع)' : '(cont.)';
   return parsed
     .flatMap((slide) => [
-      { ...slide, extraTables: [] },
+      ...separateMixedContent({ ...slide, extraTables: [] }),
       ...slide.extraTables.map((t) => ({
         ...slide,
         layout: 'TABLE',

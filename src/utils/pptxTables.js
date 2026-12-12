@@ -130,16 +130,35 @@ function splitLongBullet(text) {
   return parts;
 }
 
-// Groups that must stay together: a line ending with ":" (a question or a
-// lead-in such as «الخطوات:») belongs with the lines after it.
+// Groups that must stay together: a line ending with ":" or "?" (a question
+// or a lead-in such as «الخطوات:») belongs with the lines after it, and
+// answer options «أ) ب) ج)» / "a) b) c)" stay with their question.
+const OPTION = /^\s*(?:[أابجدهـوزحطي]|[a-hA-H])\s*[)\-.]\s/;
+
 function bulletGroups(bullets) {
   const groups = [];
   for (const b of bullets) {
     const last = groups[groups.length - 1];
-    if (last && /[:：]\s*$/.test(last[last.length - 1])) last.push(b);
+    const prev = last && last[last.length - 1];
+    if (last && (/[:：?؟]\s*$/.test(prev) || (OPTION.test(b) && OPTION.test(prev)))) last.push(b);
     else groups.push([b]);
   }
-  return groups;
+  // A group too big for one slide is broken up (its lead-in stays first),
+  // otherwise keeping it whole overflowed the slide.
+  return groups.flatMap((g) => {
+    if (bulletsFit(g)) return [g];
+    const parts = [];
+    let current = [];
+    for (const b of g) {
+      if (current.length && !bulletsFit([...current, b])) {
+        parts.push(current);
+        current = [];
+      }
+      current.push(b);
+    }
+    if (current.length) parts.push(current);
+    return parts;
+  });
 }
 
 // Fill pages greedily to learn how many are needed, then spread the groups
@@ -170,6 +189,13 @@ function balancedPages(groups) {
     currentWeight += weight(g);
   }
   if (current.length) pages.push(current);
+  // A last page holding a single line joins the page before when that still
+  // fits the real box (2.5in at 11pt) — no one-line orphans.
+  const last = pages[pages.length - 1];
+  const prev = pages[pages.length - 2];
+  if (prev && last.length === 1 && textHeightPt([...prev, ...last], 11, 7.4 - 0.6, 12) <= 2.5 * 72) {
+    pages.splice(-2, 2, [...prev, ...last]);
+  }
   return pages;
 }
 

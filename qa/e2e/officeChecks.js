@@ -32,7 +32,9 @@ export async function checkPptx(blob) {
     // (found by eye on a lecture deck: a quiz question split from its options).
     const isContinuation = texts.some((t) => /\((تابع|cont\.)\)\s*$/.test(t));
     const bodyParas = texts.length - 2; // minus title and footer
-    if (isContinuation && !xml.includes('<a:tbl>') && bodyParas < 2) {
+    // A single long line (a full quiz answer) is real content, not an orphan.
+    const bodyChars = texts.slice(1, -1).join('').length;
+    if (isContinuation && !xml.includes('<a:tbl>') && bodyParas < 2 && bodyChars < 120) {
       findings.push({ rule: 'orphan-continuation', severity: 'fail', where, message: 'Continuation slide with a single orphan line.', sample: texts.join(' | ').slice(0, 60) });
     }
     // Title + footer only = a slide with no body (table cells live outside

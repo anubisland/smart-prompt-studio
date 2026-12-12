@@ -7,6 +7,7 @@ import { checkResponse } from '../../src/quality/responseCheck';
 import { parseMarkdownDocument, parseSlidesFromMarkdown } from '../../src/utils/markdownParser';
 import { checkText } from './contentRules';
 import { checkDocx, checkPptx } from './officeChecks';
+import { contentLoss } from './contentLoss';
 
 vi.mock('../../src/skills/backdropRenderer', () => ({ renderBackdropPngDataUrl: async () => null }));
 const { buildDocxBlob, buildPptxBlob } = await import('../../src/utils/exporters');
@@ -27,6 +28,7 @@ it('grades replies', async () => {
     writeFileSync(`${dir}/out/${name}.pptx`, Buffer.from(await pptx.blob.arrayBuffer()));
     writeFileSync(`${dir}/out/${name}.docx`, Buffer.from(await docx.blob.arrayBuffer()));
     const p = await checkPptx(pptx.blob);
+    p.findings.push(...(await contentLoss(parseSlidesFromMarkdown(check.text), pptx.blob)));
     const d = await checkDocx(docx.blob);
     const panel = ['needsAi', 'unformatted'].includes(check.status)
       ? [{ rule: 'panel-' + check.status, severity: 'fail', where: 'studio', message: `Quality panel: ${check.status}`, sample: check.issues.map((i) => i.code).join(',') }]
