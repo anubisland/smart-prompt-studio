@@ -51,7 +51,9 @@ export const WORKFLOWS = [
         options: [
           { ar: '30 دقيقة', en: '30 Minutes' },
           { ar: '45-60 دقيقة', en: '45-60 Minutes' },
-          { ar: 'ورشة ساعتين', en: '2-Hour Workshop' },
+          { ar: 'ساعة', en: '1 Hour' },
+          { ar: 'ساعة ونصف', en: '1.5 Hours' },
+          { ar: 'ساعتين', en: '2 Hours' },
           { ar: 'سلسلة دروس', en: 'Multi-part Course' }
         ]
       },

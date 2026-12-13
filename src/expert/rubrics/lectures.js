@@ -1,5 +1,6 @@
 // Lecture rubric: what an instructional designer checks first.
 import { agendaMinutes } from './agendaMinutes';
+import { lectureDepth } from '../plans/lectures';
 import { has, item, sectionBody, sectionsWithChildren, topLevelItems } from './textChecks';
 
 // Bloom verbs as Arabic present tense (يحدد) or verbal noun (تحديد / التحديد), and English.
@@ -62,11 +63,35 @@ function agendaCheck(text, plan) {
   return item('agendaSum', L('مجموع الجدول الزمني يساوي المدة', 'Agenda minutes add up to the duration'), pass, detail);
 }
 
-function examplesCheck(text) {
+// Axes are the top-most axis headings; a "### Part 1" inside an axis is not another axis.
+export function axesOf(text) {
   const all = sectionsWithChildren(text).filter((s) => AXIS.test(s.heading));
-  // Axes are the top-most axis headings; a "### Part 1" inside an axis is not another axis.
   const top = Math.min(...all.map((s) => s.level));
-  const axes = all.filter((s) => s.level === top);
+  return all.filter((s) => s.level === top);
+}
+
+const bodyWords = (body = '') => body.replace(/[#>*_|`-]/g, ' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
+// An axis may run a little short (30% slack); the owner's complaint was
+// whole lectures of headline bullets, which fall far below.
+const DEPTH_SLACK = 0.7;
+
+export function depthCheck(text, plan) {
+  const depth = plan?.depth || lectureDepth();
+  const axes = axesOf(text);
+  const words = axes.map((s) => bodyWords(s.body));
+  const floor = Math.round(depth.wordsPerAxis * DEPTH_SLACK);
+  const thin = words.filter((w) => w < floor).length;
+  const pass = axes.length >= depth.axes && thin === 0;
+  const avg = words.length ? Math.round(words.reduce((a, b) => a + b, 0) / words.length) : 0;
+  const detail = !axes.length ? L('لم أجد محاور بعناوين واضحة.', 'No clearly headed axes found.')
+    : L(`المحاور ${axes.length} من ${depth.axes} مطلوبة؛ متوسط الشرح ${avg} كلمة للمحور والمطلوب نحو ${depth.wordsPerAxis}؛ محاور مختصرة: ${thin}.`,
+      `${axes.length} of ${depth.axes} required axes; average ${avg} words per axis, target ~${depth.wordsPerAxis}; thin axes: ${thin}.`);
+  return item('depthForDuration', L('عمق الشرح يناسب مدة المحاضرة', 'Explanation depth fits the session length'), pass, detail);
+}
+
+function examplesCheck(text) {
+  const axes = axesOf(text);
   const missing = axes.filter((s) => !EXAMPLE.test(s.body));
   const pass = axes.length > 0 && missing.length === 0;
   const detail = !axes.length ? L('لم أجد محاور بعناوين واضحة.', 'No clearly headed axes found.')
@@ -81,4 +106,4 @@ export function versesCheck(text) {
     !cites ? L('لا آيات في الرد.', 'No verses in the reply.') : pass ? L('الآيات مكتوبة بالقوسين القرآنيين.', 'Verses use the Quranic brackets.') : L('توجد إشارة لآية دون ﴿ ﴾.', 'A verse is cited without ﴿ ﴾.'));
 }
 
-export const lecturesRubric = (text, plan) => [objectivesCheck(text), assessmentCheck(text), agendaCheck(text, plan), examplesCheck(text), versesCheck(text)];
+export const lecturesRubric = (text, plan) => [objectivesCheck(text), assessmentCheck(text), agendaCheck(text, plan), examplesCheck(text), depthCheck(text, plan), versesCheck(text)];

@@ -11,6 +11,7 @@ export default function StepBrief({
   extraValues,
   fileInputRef,
   handleFileUpload,
+  uploadProgress,
   handleGeneratePrompt,
   history,
   idea,
@@ -132,7 +133,7 @@ export default function StepBrief({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".docx,.txt,.md,.markdown"
+                accept=".pdf,application/pdf,.docx,.txt,.md,.markdown"
                 style={{ display: 'none' }}
                 onChange={handleFileUpload}
               />
@@ -161,6 +162,12 @@ export default function StepBrief({
               )}
             </div>
           </div>
+
+          {uploadProgress && (
+            <div className="analysis-strip" role="status" aria-live="polite">
+              <span className="analysis-tag">{uploadProgress}</span>
+            </div>
+          )}
 
           <textarea
             id="source-input"

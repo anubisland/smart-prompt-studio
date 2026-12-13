@@ -18,6 +18,7 @@ import {
   SIZE_PRESETS
 } from '../skills/themeLibrary';
 import DesignStudioBar from './DesignStudioBar';
+import { useSlideFit } from './useSlideFit';
 
 // ﴿verse﴾ [surah: ayah]: the verse in the Amiri Quran face, the reference in
 // the body font and smaller, as printed in scholarly works.
@@ -219,22 +220,25 @@ export default function StudioPreview({
 
   const handleOpenSlideEditor = () => {
     if (!activeSlide) return;
-    setEditLayout(activeSlide.layout || 'BULLETS');
-    setEditTitle(activeSlide.title || '');
-    if (activeSlide.layout === 'KPI' && activeSlide.kpis?.length) {
-      setEditBody(activeSlide.kpis.map((k) => `${k.metric} | ${k.label}`).join('\n'));
-    } else if (activeSlide.layout === 'TWO_COL' && activeSlide.columns?.length) {
+    // A page split off a dense slide edits the whole original slide, so
+    // saving never drops the text shown on its other pages.
+    const source = activeSlide.editSource || activeSlide;
+    setEditLayout(source.layout || 'BULLETS');
+    setEditTitle(source.title || '');
+    if (source.layout === 'KPI' && source.kpis?.length) {
+      setEditBody(source.kpis.map((k) => `${k.metric} | ${k.label}`).join('\n'));
+    } else if (source.layout === 'TWO_COL' && source.columns?.length) {
       setEditBody(
-        activeSlide.columns
+        source.columns
           .map((col) => `### ${col.heading}\n${col.items.map((it) => `- ${it}`).join('\n')}`)
           .join('\n\n')
       );
-    } else if (activeSlide.isCover || activeSlide.layout === 'QUOTE') {
-      setEditBody(activeSlide.subtitle || activeSlide.bullets.join('\n') || '');
+    } else if (source.isCover || source.layout === 'QUOTE') {
+      setEditBody(source.subtitle || source.bullets.join('\n') || '');
     } else {
-      setEditBody(activeSlide.bullets.join('\n'));
+      setEditBody(source.bullets.join('\n'));
     }
-    setEditNotes(activeSlide.notes || '');
+    setEditNotes(source.notes || '');
     setEditingSlide(true);
   };
 
@@ -243,7 +247,7 @@ export default function StudioPreview({
     // Same chunking as the parser, and the chunk this slide came from, so the
     // edit replaces the right part of the reply.
     const chunks = splitSlideChunks(rawText);
-    const chunkIdx = activeSlide.chunkIndex ?? safeSlideIdx;
+    const chunkIdx = (activeSlide.editSource || activeSlide).chunkIndex ?? safeSlideIdx;
 
     const linesOut = [];
     if (editLayout) linesOut.push(`[LAYOUT: ${editLayout}]`);
@@ -281,6 +285,14 @@ export default function StudioPreview({
     setEditingSlide(false);
   };
 
+  // Shrinks the slide body if it still overflows the frame after layout.
+  const slideFrameRef = useRef(null);
+  useSlideFit(slideFrameRef, [activeSlide, safeSlideIdx, designConfig, isPresenting, viewMode]);
+  const setSlideFrame = (el) => {
+    slideFrameRef.current = el;
+    if (previewRef) previewRef.current = isPresenting ? null : el;
+  };
+
   if (viewMode === 'slides' && slides.length > 0) {
     const layout = activeSlide.layout || 'BULLETS';
     const isCover = activeSlide.isCover || layout === 'COVER';
@@ -290,7 +302,7 @@ export default function StudioPreview({
 
     const slideCardElement = (
       <div
-        ref={!isPresenting ? previewRef : undefined}
+        ref={setSlideFrame}
         dir={contentDir}
         className={`slide-frame ${hasArtwork ? 'slide-artwork-frame' : ''} ${
           isCover ? 'cover' : 'content'
@@ -809,7 +821,7 @@ export default function StudioPreview({
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12 }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.82rem' }}>
-                    {uiLang === 'ar' ? 'عنوان الشريحة' : 'Slide Title'}
+                    {uiLang === 'ar' ? 'العنوان الظاهر أعلى الشريحة' : 'Heading shown at the top of the slide'}
                   </label>
                   <input
                     type="text"
@@ -820,7 +832,7 @@ export default function StudioPreview({
                 </div>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.82rem' }}>
-                    {uiLang === 'ar' ? 'محتوى الشريحة (كل نقطة في سطر مستقل)' : 'Slide Content (one item per line)'}
+                    {uiLang === 'ar' ? 'النقاط الظاهرة داخل الشريحة (كل نقطة في سطر مستقل)' : 'Points shown on the slide (one per line)'}
                   </label>
                   <textarea
                     className="studio-textarea"

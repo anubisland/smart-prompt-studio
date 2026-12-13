@@ -6,9 +6,11 @@ import { QURAN_RULE, TEXT_ONLY_RULE } from '../skills/skillRegistry';
 import { OUTPUT_CONTRACTS } from './contracts';
 import { EXPERT_NOTE_LABEL } from './expertPrompt';
 import { reviewContent } from './expertReview';
+import { selectedSections } from './councilDiff';
 import { trimReply } from './replyTrim';
 
-export const MERGE_BUDGET = 24000;
+// Free chat tiers take roughly this much pasted text comfortably.
+export const MERGE_BUDGET = 60000;
 
 export function evaluateReply(text, workflowId, plan) {
   const check = checkResponse(text, workflowId);
@@ -43,27 +45,50 @@ function mergeInstructions(comparison, workflowId, lang) {
   const contract = OUTPUT_CONTRACTS[workflowId]?.[lang] || '';
   const note = EXPERT_NOTE_LABEL[lang];
   return lang === 'ar'
-    ? [`اعتمد ${base} أساساً لأنه حقق أكثر المعايير، وخذ من الردود الأخرى أقوى أجزائها حسب الجدول أعلاه.`, `التزم بصيغة الإخراج نفسها تماماً: ${contract}`, 'انقل الآيات والأحاديث حرفياً كما هي دون تعديل.', 'أخرج رداً واحداً نهائياً كاملاً فقط، دون مقارنة أو شرح لعملية الدمج داخله.', `اختم بسطر واحد: \`> ${note}: …\` تذكر فيه ما أخذته من كل رد ولماذا.`]
-    : [`Use ${base} as the base because it met the most criteria, and take the strongest parts of the others as listed above.`, `Keep exactly the same output format: ${contract}`, 'Copy verses and hadith verbatim, unchanged.', 'Output one complete final reply only — no comparison or merge commentary inside it.', `End with one line: \`> ${note}: …\` saying what you took from each reply and why.`];
+    ? [`اعتمد ${base} أساساً لأنه حقق أكثر المعايير، وخذ من الردود الأخرى أقوى أجزائها حسب الجدول أعلاه.`, `التزم بصيغة الإخراج نفسها تماماً: ${contract}`, 'انقل الآيات والأحاديث حرفياً كما هي دون تعديل.', 'أخرج رداً واحداً نهائياً كاملاً فقط، دون مقارنة أو شرح لعملية الدمج داخله.', 'رتّب الأقسام ترتيباً منطقياً وأعد ترقيم المحاور، واجعل الجدول الزمني (إن وُجد) مطابقاً للمحاور ومجموعه كما كان.', 'إن لم تتسع مساحة الرد للعمل كاملاً فلا تختصر: توقّف عند نهاية قسم كامل واكتب في سطر أخير «— يتبع: اكتب «أكمل» لأتابع —».', `اختم بسطر واحد: \`> ${note}: …\` تذكر فيه ما أخذته من كل رد ولماذا.`]
+    : [`Use ${base} as the base because it met the most criteria, and take the strongest parts of the others as listed above.`, `Keep exactly the same output format: ${contract}`, 'Copy verses and hadith verbatim, unchanged.', 'Output one complete final reply only — no comparison or merge commentary inside it.', 'Order the sections logically and renumber the axes; keep any timed agenda matching the axes and its original total.', 'If the whole work does not fit in one reply, do not shorten it: stop at the end of a full section and write a last line "— continues: type «continue» —".', `End with one line: \`> ${note}: …\` saying what you took from each reply and why.`];
 }
 
-export function buildMergePrompt({ replies, comparisons, workflow, lang = 'ar' }) {
+const labelOf = (i, names, lang) => names?.[i]?.[lang] || replyName(i, lang);
+
+// The user's decisions from the differences report: per section, which reply
+// to take it from or to merge both, plus their own free-text direction.
+function decisionLines({ diff, choices, guidance, names }, lang) {
+  const isAr = lang === 'ar';
+  const lines = (diff?.rows || []).map((row, k) => {
+    const c = choices?.[k];
+    if (c == null) return null;
+    const how = c === 'merge'
+      ? (isAr ? 'ادمج أفضل ما في الردود دون تكرار' : 'merge the best of the replies without repetition')
+      : (isAr ? `خذه من ${labelOf(c, names, lang)}` : `take it from ${labelOf(c, names, lang)}`);
+    return `- «${row.title}»: ${how}`;
+  }).filter(Boolean);
+  const out = [];
+  if (lines.length) out.push(isAr ? 'قرارات المستخدم لكل قسم (التزم بها):' : "The user's decision per section (follow it):", ...lines, '');
+  if (guidance?.trim()) out.push(isAr ? `توجيه المستخدم للمجلس: ${guidance.trim()}` : `The user's direction to the council: ${guidance.trim()}`, '');
+  return out;
+}
+
+export function buildMergePrompt({ replies, comparisons, workflow, lang = 'ar', diff, choices, guidance, names }) {
   const workflowId = typeof workflow === 'string' ? workflow : workflow?.id;
   const title = typeof workflow === 'object' && workflow?.title ? workflow.title[lang] : workflowId;
   // The base reply is sent whole so the merge cannot lose its ending; only the
   // other replies share the remaining budget.
   const base = comparisons.bestIndex;
-  const per = Math.max(2000, Math.floor((MERGE_BUDGET - replies[base].length) / Math.max(1, replies.length - 1)));
   const isAr = lang === 'ar';
-  const blocks = replies.map((r, i) => `===== ${replyName(i, lang)} =====\n${i === base ? r.trim() : trimReply(r, per, lang)}\n===== ${isAr ? 'نهاية' : 'end of'} ${replyName(i, lang)} =====`);
+  // With per-section choices, each reply sends only the sections taken from it.
+  const parts = replies.map((r, i) => (choices ? selectedSections(r, i, diff, choices, base) : r.trim()));
+  const per = Math.max(6000, Math.floor((MERGE_BUDGET - parts[base].length) / Math.max(1, replies.length - 1)));
+  const blocks = parts.map((r, i) => (r ? `===== ${replyName(i, lang)} =====\n${i === base ? r : trimReply(r, per, lang)}\n===== ${isAr ? 'نهاية' : 'end of'} ${replyName(i, lang)} =====` : null)).filter(Boolean);
   return [
-    isAr ? `أنت كبير الخبراء في مجلس يراجع ${replies.length === 2 ? 'ردّين' : 'ثلاثة ردود'} كتبها خبراء مختلفون للعمل نفسه (${title}). مهمتك دمجها في رد واحد نهائي هو الأفضل.` : `You are the lead expert of a council reviewing ${replies.length} replies written by different experts for the same work (${title}). Merge them into one final, best reply.`,
+    isAr ? `أنت كبير الخبراء في مجلس يراجع ${replies.length === 2 ? 'ردّين كتبهما خبيران مختلفان للعمل نفسه' : 'ثلاثة ردود كتبها خبراء مختلفون للعمل نفسه'} (${title}). مهمتك دمج${replies.length === 2 ? 'هما' : 'ها'} في رد واحد نهائي هو الأفضل. أرسلنا لك من كل رد الأقسام التي اختارها المستخدم منه فقط.` : `You are the lead expert of a council reviewing ${replies.length} replies written by different experts for the same work (${title}). Merge them into one final, best reply.`,
     '',
     ...blocks,
     '',
     isAr ? 'الأقوى في كل معيار (فحص التطبيق):' : 'Strongest per criterion (the app\'s check):',
     ...strengthsLines(comparisons, lang),
     '',
+    ...decisionLines({ diff, choices, guidance, names }, lang),
     ...mergeInstructions(comparisons, workflowId, lang).map((l) => `- ${l}`),
     '',
     QURAN_RULE[lang],

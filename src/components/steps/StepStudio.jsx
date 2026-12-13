@@ -7,6 +7,7 @@ import DesignNextStep from '../DesignNextStep';
 import ExpertCouncil from '../ExpertCouncil';
 import ExpertReviewPanel from '../ExpertReviewPanel';
 import StudioPreview from '../StudioPreview';
+import { appendContinuation } from '../../utils/continuation';
 
 export default function StepStudio({
   BackArrow,
@@ -24,6 +25,7 @@ export default function StepStudio({
   handleSaveHistory,
   handleSmartHandoff,
   responseCheck,
+  promptText,
   selectedModel,
   handoffOptions,
   hasNextPartCue,
@@ -85,7 +87,7 @@ export default function StepStudio({
 
           <textarea
             className="studio-textarea"
-            onPaste={handleRichPaste}
+                onPaste={handleRichPaste}
             style={{ minHeight: 190 }}
             value={aiResponse}
             onChange={(e) => {
@@ -177,6 +179,8 @@ export default function StepStudio({
             plan={expertPlan}
             lang={lang}
             promptLang={expertLang}
+            promptText={promptText}
+            selectedModel={selectedModel}
             t={t}
             showToast={showToast}
           />
@@ -214,6 +218,14 @@ export default function StepStudio({
             </div>
           )}
 
+          {!hasNextPartCue && aiResponse.trim() && !showAppendBox && (
+            <div className="toolbar-group" style={{ marginBottom: 10 }}>
+              <button type="button" className="btn btn-secondary" style={{ padding: '6px 12px', fontSize: '0.8rem' }} onClick={() => setShowAppendBox(true)} title={t.appendAnyPartHint}>
+                {t.appendPartBtn}
+              </button>
+            </div>
+          )}
+
           {showAppendBox && (
             <div className="source-import-box" style={{ marginBottom: 14 }}>
               <label className="form-label" style={{ fontSize: '0.88rem' }}>
@@ -221,7 +233,7 @@ export default function StepStudio({
               </label>
               <textarea
                 className="studio-textarea"
-            onPaste={handleRichPaste}
+                onPaste={handleRichPaste}
                 style={{ minHeight: 120, marginBottom: 10 }}
                 value={appendDraft}
                 onChange={(e) => setAppendDraft(e.target.value)}
@@ -233,7 +245,7 @@ export default function StepStudio({
                   className="btn btn-gold"
                   disabled={!appendDraft.trim()}
                   onClick={() => {
-                    setAiResponse((prev) => `${prev.trim()}\n\n---\n\n${appendDraft.trim()}`);
+                    setAiResponse((prev) => appendContinuation(prev, appendDraft));
                     setAppendDraft('');
                     setShowAppendBox(false);
                     setIsCurrentSaved(false);
@@ -257,7 +269,7 @@ export default function StepStudio({
           {showRawEditor && (
             <textarea
               className="studio-textarea"
-            onPaste={handleRichPaste}
+                onPaste={handleRichPaste}
               style={{ minHeight: 160, marginBottom: 16 }}
               value={aiResponse}
               onChange={(e) => {

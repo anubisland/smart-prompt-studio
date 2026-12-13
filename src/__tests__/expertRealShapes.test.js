@@ -76,3 +76,31 @@ describe('lecture rubric: numbered bold questions (QA matrix finding)', () => {
     expect(item.pass).toBe(true);
   });
 });
+
+describe('agenda total row with an empty first cell (2-hour lecture finding)', () => {
+  it('does not count «| | **المجموع** | **120** |» twice', async () => {
+    const { agendaMinutes } = await import('../expert/rubrics/agendaMinutes');
+    const t = '| م | الفقرة | الزمن (دقيقة) |\n|---|---|---|\n| 1 | التمهيد | 60 |\n| 2 | المحور | 60 |\n| | **المجموع** | **120** |';
+    expect(agendaMinutes(t)).toBe(120);
+  });
+});
+
+describe('two tables separated by a blank line (2-hour lecture finding)', () => {
+  it('become two tables, not one merged table', async () => {
+    const { parseSlidesFromMarkdown } = await import('../utils/markdownParser');
+    const md = '# م\nس\n\n## بطاقة المحاضرة\n\n| البند | التفصيل |\n|---|---|\n| الفئة | عام |\n\n| م | الفقرة | الزمن |\n|---|---|---|\n| 1 | التمهيد | 9 |';
+    const slides = parseSlidesFromMarkdown(md);
+    const cardSlides = slides.filter((s) => s.title.startsWith('بطاقة المحاضرة'));
+    expect(cardSlides.length).toBe(2);
+    expect(cardSlides[0].table.headers).toEqual(['البند', 'التفصيل']);
+    expect(cardSlides[1].table.headers).toEqual(['م', 'الفقرة', 'الزمن']);
+  });
+});
+
+describe('agenda row whose topic mentions «المدة» (review finding)', () => {
+  it('is counted', async () => {
+    const { agendaMinutes } = await import('../expert/rubrics/agendaMinutes');
+    const t = '| م | الفقرة | الزمن (دقيقة) |\n|---|---|---|\n| 1 | شرح أحكام المدة الشرعية للعدّة | 10 |\n| 2 | التطبيق | 20 |\n| | **المجموع** | **30** |';
+    expect(agendaMinutes(t)).toBe(30);
+  });
+});
