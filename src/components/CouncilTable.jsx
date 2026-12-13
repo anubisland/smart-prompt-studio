@@ -1,11 +1,11 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 
-// Criteria × replies grid for the council: ✓/✗ per expert criterion, the
+// Step 3 of the council, first half — criteria × replies grid: ✓/✗ per expert criterion, the
 // format-note count as tie-breaker, and a button to make any reply active.
-export default function CouncilTable({ comparison, lang, t, onAdopt }) {
+export default function CouncilTable({ comparison, names, lang, t, onAdopt }) {
   const { criteria, replies, bestIndex } = comparison;
-  const name = (i) => (i === 0 ? t.councilActive : t.councilReplyN.replace('{n}', String(i + 1)));
+  const name = (i) => names?.[i]?.[lang] || (i === 0 ? t.councilActive : t.councilReplyN.replace('{n}', String(i + 1)));
 
   return (
     <div className="expert-table-wrap">

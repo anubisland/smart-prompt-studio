@@ -322,7 +322,9 @@ export function parseSlidesFromMarkdown(rawText = '') {
   const rawChunks = splitSlideChunks(clean);
 
   const parsed = rawChunks.map((chunk, idx) => {
-    const lines = chunk.split('\n').map((l) => l.trim()).filter(Boolean);
+    // Blank lines are kept only to separate tables: two tables one after the
+    // other (a lecture card, then its timed agenda) are two tables, not one.
+    const lines = chunk.split('\n').map((l) => l.trim()).filter((l, i, all) => l || (all[i - 1] || '').startsWith('|'));
     let layout = idx === 0 ? 'COVER' : 'BULLETS';
     let title = '';
     let subtitle = '';
@@ -338,6 +340,7 @@ export function parseSlidesFromMarkdown(rawText = '') {
       if (!line.startsWith('|') && tableLines.length && tableLines[tableLines.length - 1] !== null) {
         tableLines.push(null);
       }
+      if (!line) continue;
       const layoutMatch = line.match(/^\[LAYOUT:\s*([A-Z_]+)\]$/i);
       if (layoutMatch) {
         layout = layoutMatch[1].toUpperCase();

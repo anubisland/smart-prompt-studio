@@ -10,8 +10,28 @@ const MAX_SLIDE_WORDS = 70;
 const wordCount = (s) => (s.match(/\S+/g) || []).length;
 const issue = (code, severity, extra = {}) => ({ code, severity, ...extra });
 
+// Template words from our own format instructions that an AI sometimes copies
+// verbatim instead of writing a real title («## عنوان الشريحة»).
+const PLACEHOLDER_TITLES = new Set([
+  'عنوان الشريحة', 'عنوان العمود الأول', 'عنوان العمود الثاني', 'عنوان العرض', 'عنوان العرض القوي', 'عنوان قصير',
+  'عنوان المحاضرة', 'عنوان المحاضرة الجذاب', 'عنوان التلخيص أو البحث', 'عنوان التقرير التنفيذي', 'عنوان المحور', 'العنوان',
+  'slide title', 'column heading', 'main title', 'title', 'engaging lecture title', 'executive report title', 'key point', 'phase'
+].map((t) => t.toLowerCase()));
+
+const headingText = (line) => line.replace(/^#{1,4}\s+/, '').replace(/[*_`]/g, '').trim();
+
+// A heading is a placeholder when it is one of the template words, keeps the
+// <…> brackets, or is just «المحور الأول: ...» with nothing filled in.
+export function placeholderHeadings(text = '') {
+  return text.split('\n').filter((l) => /^#{1,4}\s+\S/.test(l)).map(headingText).filter((h) => {
+    const bare = h.replace(/[<>]/g, '').replace(/[:：]?\s*(\.{3}|…)\s*$/, '').trim().toLowerCase();
+    return PLACEHOLDER_TITLES.has(bare) || /<[^>]{2,}>/.test(h) || /[:：]\s*(\.{3}|…)\s*$/.test(h);
+  });
+}
+
 function checkCommon(text) {
   const issues = [];
+  for (const title of placeholderHeadings(text).slice(0, 3)) issues.push(issue('placeholderTitle', 'medium', { title }));
   if (!/^#\s+\S/m.test(text)) issues.push(issue('missingTitle', 'high'));
   if (wordCount(text) < 80) issues.push(issue('tooShort', 'high'));
   const fences = (text.match(/^```/gm) || []).length;

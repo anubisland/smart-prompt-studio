@@ -18,7 +18,7 @@ import { jsPDF } from 'jspdf';
 import { bidiSafeDocument, bidiSafeSlide, brandFooter, brandKicker, hasArabic, slideFooter } from './bidiText';
 import { blockWidthFor, fitFontSize } from './pptxTextFit';
 import { officeFontFor } from './officeFonts';
-import { paginateTableSlides, splitDenseBulletSlides, splitDenseTwoColSlides } from './pptxTables';
+import { expandSlides, tableFontPtFor } from './slideSet';
 import { parseInlineTokens, stripMarkdown } from './markdownParser';
 import { getThemeById, SIZE_PRESETS } from '../skills/themeLibrary';
 import { renderBackdropPngDataUrl } from '../skills/backdropRenderer';
@@ -422,15 +422,9 @@ export async function buildPptxBlob(slides, { workflowTitle, designConfig }) {
     SIZE_PRESETS.heading.find((s) => s.id === designConfig?.headingSize) || SIZE_PRESETS.heading[1];
   const bodyPreset =
     SIZE_PRESETS.body.find((s) => s.id === designConfig?.bodySize) || SIZE_PRESETS.body[1];
-  const tableFontPt = Math.max(11, bodyPreset.pptxPt - 3);
-  const continuedLabel = (slides[0]?.isArabic ?? true) ? '(تابع)' : '(cont.)';
-  slides = splitDenseTwoColSlides(slides);
-  slides = splitDenseBulletSlides(slides, continuedLabel);
-  slides = paginateTableSlides(
-    slides,
-    { widthIn: 8.3, maxHeightIn: 3.4, fontPt: tableFontPt },
-    continuedLabel
-  );
+  const tableFontPt = tableFontPtFor(designConfig);
+  // Same split as the preview (idempotent when the preview already expanded).
+  slides = expandSlides(slides, designConfig);
 
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';

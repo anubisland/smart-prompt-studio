@@ -27,7 +27,7 @@ describe('issue messages', () => {
     it(`${code} has text in both languages for user and model`, () => {
       for (const lang of ['ar', 'en']) {
         for (const aud of ['user', 'model']) {
-          expect(describeIssue({ code, slide: 1, count: 2, layout: 'X' }, lang, aud)).not.toMatch(/\{\w+\}|^\w+$/);
+          expect(describeIssue({ code, slide: 1, count: 2, layout: 'X', title: 'T' }, lang, aud)).not.toMatch(/\{\w+\}|^\w+$/);
         }
       }
     });

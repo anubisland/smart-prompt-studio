@@ -1,6 +1,8 @@
 import { analyzeSourceContent } from './contentAnalyzer';
 import { buildExpertPlan } from '../expert/expertPlan';
 import { buildExpertBlock } from '../expert/expertPrompt';
+import { lectureDepth, parseDurationMinutes } from '../expert/plans/lectures';
+import { summaryTarget } from './summaryDepth';
 
 export const HANDOFF_TARGETS = {
   lectures: [
@@ -347,14 +349,15 @@ ${extraValues?.mustInclude ? `- محاور/رسالة إلزامية: ${extraVal
 
 عقد التنسيق الصارم (التزم به حرفياً ليحوّله الاستوديو فوراً إلى شرائح PowerPoint متنوعة):
 - افصل بين كل شريحة وأخرى بسطر يحتوي على (---) فقط.
+- **تنبيه مهم:** كل ما بين < > أدناه وصفٌ لما تكتبه أنت، وليس نصاً يُنسخ. اكتب مكانه عنواناً حقيقياً من موضوع العرض، ولا تكتب أبداً «عنوان الشريحة» أو «عنوان العمود الأول» ولا الأقواس < > نفسها.
 - ابدأ كل شريحة بسطر يحدد التخطيط بهذا الشكل الدقيق:
-  * الشريحة الأولى: \`[LAYOUT: COVER]\` ثم \`# عنوان العرض القوي\` ثم سطر فرعي قصير.
-  * شريحة أرقام ومؤشرات: \`[LAYOUT: KPI]\` ثم \`## عنوان الشريحة\` ثم 3 سطور بصيغة: \`- الرقم البارز | الوصف المختصر\` (مثال: \`- 45% | ارتفاع رضا العملاء خلال 6 أشهر\`).
-  * شريحة مقارنة عمودين: \`[LAYOUT: TWO_COL]\` ثم \`## عنوان الشريحة\` ثم عمودين باستخدام \`### عنوان العمود الأول\` ونقاطه، ثم \`### عنوان العمود الثاني\` ونقاطه.
-  * شريحة مراحل زمنية: \`[LAYOUT: TIMELINE]\` ثم \`## عنوان الشريحة\` ثم 3 إلى 4 مراحل مرقّمة (\`1. **المرحلة**: الوصف المختصر\`).
-  * شريحة جدول مقارن: \`[LAYOUT: TABLE]\` ثم \`## عنوان الشريحة\` ثم جدول Markdown نظيف (3 أعمدة × 3–4 صفوف).
-  * شريحة اقتباس أو قاعدة ذهبية: \`[LAYOUT: QUOTE]\` ثم \`## عنوان قصير\` ثم جملة قوية مؤثرة.
-  * شريحة نقاط مركّزة: \`[LAYOUT: BULLETS]\` ثم \`## عنوان الشريحة\` ثم 3–5 نقاط قصيرة (\`- **عنوان قصير**: شرح موجز\`).
+  * الشريحة الأولى: \`[LAYOUT: COVER]\` ثم \`# <عنوان العرض الحقيقي>\` ثم سطر فرعي قصير.
+  * شريحة أرقام ومؤشرات: \`[LAYOUT: KPI]\` ثم \`## <عنوان يلخّص فكرة الشريحة>\` ثم 3 سطور بصيغة: \`- <الرقم> | <وصفه المختصر>\` (مثال: \`- 45% | ارتفاع رضا العملاء خلال 6 أشهر\`).
+  * شريحة مقارنة عمودين: \`[LAYOUT: TWO_COL]\` ثم \`## <عنوان المقارنة>\` ثم عمودين: \`### <اسم الطرف الأول>\` ونقاطه، ثم \`### <اسم الطرف الثاني>\` ونقاطه (مثال: \`### قبل التحول\` و\`### بعد التحول\`).
+  * شريحة مراحل زمنية: \`[LAYOUT: TIMELINE]\` ثم \`## <عنوان المسار>\` ثم 3 إلى 4 مراحل مرقّمة (\`1. **<اسم المرحلة>**: <وصفها المختصر>\`).
+  * شريحة جدول مقارن: \`[LAYOUT: TABLE]\` ثم \`## <عنوان الجدول>\` ثم جدول Markdown نظيف (3 أعمدة × 3–4 صفوف) بعناوين أعمدة حقيقية.
+  * شريحة اقتباس أو قاعدة ذهبية: \`[LAYOUT: QUOTE]\` ثم \`## <عنوان قصير>\` ثم جملة قوية مؤثرة.
+  * شريحة نقاط مركّزة: \`[LAYOUT: BULLETS]\` ثم \`## <عنوان الفكرة>\` ثم 3–5 نقاط قصيرة (\`- **<الفكرة>**: <شرح موجز>\`).
   * الشريحة الأخيرة: \`[LAYOUT: CLOSING]\` ثم \`## الخلاصة والخطوة التالية\` ثم 2–3 خطوات عملية واضحة.
 - في نهاية كل شريحة أضف: \`> ملاحظات المتحدث: ...\`
 
@@ -407,14 +410,15 @@ Strict Quality Guardrails (Do's & Don'ts):
 
 Strict Output Schema (follow verbatim for automatic multi-layout PowerPoint generation):
 - Separate EVERY slide with a standalone \`---\` line.
+- IMPORTANT: anything inside < > below describes what YOU write; replace it with a real title from the topic. Never output "Slide Title", "Column Heading" or the < > brackets themselves.
 - Start EVERY slide with one of these exact layout tags:
-  * \`[LAYOUT: COVER]\` -> \`# Main Title\` + concise subtitle line.
-  * \`[LAYOUT: KPI]\` -> \`## Slide Title\` + exactly 3 metric bullets formatted as \`- BIG_NUMBER | Concise label\`.
-  * \`[LAYOUT: TWO_COL]\` -> \`## Slide Title\` + two \`### Column Heading\` sections with 3 bullets each.
-  * \`[LAYOUT: TIMELINE]\` -> \`## Slide Title\` + 3–4 numbered milestones (\`1. **Phase**: concise outcome\`).
-  * \`[LAYOUT: TABLE]\` -> \`## Slide Title\` + compact Markdown table (3 columns × 3–4 rows).
-  * \`[LAYOUT: QUOTE]\` -> \`## Slide Title\` + one memorable executive takeaway sentence.
-  * \`[LAYOUT: BULLETS]\` -> \`## Slide Title\` + 3–5 crisp bullets (\`- **Key Point**: concise detail\`).
+  * \`[LAYOUT: COVER]\` -> \`# <the real deck title>\` + concise subtitle line.
+  * \`[LAYOUT: KPI]\` -> \`## <title stating the slide's insight>\` + exactly 3 metric bullets formatted as \`- <number> | <concise label>\`.
+  * \`[LAYOUT: TWO_COL]\` -> \`## <comparison title>\` + two \`### <name of each side>\` sections with 3 bullets each (e.g. \`### Before\` / \`### After\`).
+  * \`[LAYOUT: TIMELINE]\` -> \`## <journey title>\` + 3–4 numbered milestones (\`1. **<phase name>**: <concise outcome>\`).
+  * \`[LAYOUT: TABLE]\` -> \`## <table title>\` + compact Markdown table (3 columns × 3–4 rows) with real column headers.
+  * \`[LAYOUT: QUOTE]\` -> \`## <short title>\` + one memorable executive takeaway sentence.
+  * \`[LAYOUT: BULLETS]\` -> \`## <title of the idea>\` + 3–5 crisp bullets (\`- **<key point>**: <concise detail>\`).
   * \`[LAYOUT: CLOSING]\` -> \`## Next Steps & Call to Action\` + 2–3 concrete actions.
 - End every slide with: \`> Speaker Notes: ...\`
 
@@ -455,6 +459,10 @@ function compileLecturesPrompt({
     .join('\n');
 
   const trimmedSource = sourceContent ? sourceContent.trim() : '';
+  const { minutes, series } = parseDurationMinutes(answers.duration || '');
+  const depth = lectureDepth(minutes, series);
+  // Long sessions rarely fit one reply; the app merges the parts (StepStudio).
+  const isLong = series || minutes >= 90;
 
   if (isAr) {
     const langLabel =
@@ -494,21 +502,27 @@ ${extraValues?.references ? `- المصادر والمراجع المعتمدة:
 
 قواعد الجودة التربوية (ما يجب تضمينه وما يُمنع):
 1. صُغ أهدافاً تعليمية سلوكية قابلة للقياس (تبدأ بأفعال مثل: يميّز، يطبّق، يحلّل، يصمّم).
-2. اربط كل محور نظري بمثال واقعي ملموس أو حالة تطبيقية قصيرة (ممنوع السرد النظري الجاف الطويل).
+2. **عمق الشرح (إلزامي):** هذه محاضرة يُلقيها محاضر، لا رؤوس أقلام. اكتب كل محور شرحاً كاملاً بفقرات متصلة لا يقل عن ${depth.wordsPerAxis} كلمة، ويتضمن بالترتيب:
+   - **التعريف والتأصيل:** المعنى بوضوح (لغة واصطلاحاً حيث يلزم).
+   - **الأدلة والمصادر:** في الموضوعات الشرعية آيات بين ﴿ ﴾ متبوعة بـ [السورة: الآية]، وأحاديث بنصّها مع مصدرها ودرجتها (مثل: رواه البخاري — صحيح)؛ وفي غيرها مصادر أو دراسات موثوقة.
+   - **مثال تطبيقي مشروح** من الواقع خطوة بخطوة (ممنوع السرد النظري الجاف).
+   - **خطأ شائع وتصحيحه.**
+   - **جملة انتقال** تربط المحور بما يليه.
 3. وزّع الزمن المقترح بدقة على المحاور والأنشطة داخل جدول بطاقة المحاضرة.
 4. أضف أسئلة تقويم متنوعة (اختيار من متعدد + سؤال تطبيقي) متبوعة بنموذج إجابة مختصر في النهاية.
 5. **الأمانة النصية للآيات القرآنية والأحاديث:** حافظ بدقة على جميع الآيات القرآنية الكريمة والأحاديث النبوية الواردة في المادة أو المتعلقة بموضوع المحاضرة **بنصّها الصحيح المضبوط مع ذكر اسم السورة ورقم الآية**، ولا تحذفها أو تكتفِ بالإشارة إليها بالمعنى.
 
 الهيكل المطلوب بدقة (Markdown نظيف جاهز للتصدير الفوري كـ Word وPDF والتحويل إلى PowerPoint):
-- \`# عنوان المحاضرة الجذاب\` + سطر تعريفي مختصر.
+- \`# <عنوان المحاضرة الحقيقي الجذاب>\` + سطر تعريفي مختصر (كل ما بين < > تكتب مكانه نصاً حقيقياً ولا تنسخه).
 - \`## بطاقة المحاضرة والتوزيع الزمني\` (جدول Markdown يوضح الفئة، المدة، الأسلوب، وتوزيع الدقائق).
 - \`## الأهداف التعليمية القابلة للقياس\` (3–5 نقاط محددة).
-- \`## التمهيد والربط (Hook — 5 دقائق)\` (سؤال افتتاحي أو موقف واقعي يجذب الانتباه).
-- 3 إلى 4 محاور منظمة (\`## المحور الأول: ...\`) يتضمن كل محور: شرحاً مركزاً، مثالاً عملياً، واقتباساً بارزاً (\`> قاعدة ذهبية: ...\`).
+- \`## التمهيد والربط (Hook)\` (سؤال افتتاحي أو موقف واقعي يجذب الانتباه).
+- ${depth.axes} محاور على الأقل (\`## المحور الأول: <اكتب عنوان المحور الحقيقي هنا>\`) — المدة ${series ? 'سلسلة دروس' : `${minutes} دقيقة`} تتطلب هذا العدد — يتضمن كل محور العناصر الخمسة أعلاه بفقرات كاملة، ثم اقتباساً بارزاً (\`> قاعدة ذهبية: ...\`).
 - \`## النشاط التفاعلي التطبيقي\` (الهدف، الخطوات، المدة).
 - \`## اختبار التقويم السريع\` + \`### نموذج الإجابة المختصر\`.
 - \`## خلاصة للمذاكرة ومصادر مقترحة\`.
 
+${isLong ? `\nإن لم تتسع مساحة الرد للمحاضرة كاملة بهذا العمق: لا تختصر. توقّف عند نهاية محور كامل (لا في منتصف فقرة)، واكتب في سطر مستقل أخير: **«— يتبع: اكتب «أكمل» لأتابع من المحور التالي —»**، ثم أكمل في الرد التالي من حيث توقفت دون تكرار (التطبيق يدمج الأجزاء في مستند واحد).\n` : ''}
 ${tuning}
 ابدأ مباشرة بعنوان \`#\` بدون أي مقدمات روتينية.`.trim();
   }
@@ -541,20 +555,26 @@ ${extraValues?.references ? `- References / Sources: ${extraValues.references}` 
 
 Pedagogical Quality Rules:
 1. Write measurable Bloom's-taxonomy learning objectives (analyze, apply, evaluate, design).
-2. Pair every conceptual section with a concrete real-world example or mini case study—no dry walls of theory.
+2. **Depth (mandatory):** this is a lecture a lecturer delivers, not headline bullets. Write every module as a full explanation in connected paragraphs of at least ${depth.wordsPerAxis} words, covering in order:
+   - **Definition** of the idea.
+   - **Evidence & sources:** for Islamic topics, verses in ﴿ ﴾ followed by [Surah: verse] and hadith quoted with source and grading (e.g. Bukhari — sahih); otherwise reliable sources or studies.
+   - **A worked real-world example**, step by step.
+   - **A common misconception**, corrected.
+   - **A transition** sentence to the next module.
 3. Include clear time pacing in the session overview table.
 4. Provide an interactive activity and a quick assessment quiz with a concise answer key.
 
 Required Clean Markdown Structure (ready for Word, PDF & one-click PowerPoint handoff):
-- \`# Engaging Lecture Title\` + concise subtitle.
+- \`# <the real, engaging lecture title>\` + concise subtitle (replace anything in < > with real text; never copy it).
 - \`## Session Overview & Time Pacing\` (Markdown table).
 - \`## Measurable Learning Objectives\` (3–5 crisp bullets).
 - \`## Opening Hook (5 Minutes)\`.
-- 3–4 structured modules (\`## Module 1: ...\`) with concise explanations, practical examples, and a callout (\`> Golden Rule: ...\`).
+- At least ${depth.axes} modules (\`## Module 1: <write the real module title here>\`) — a ${series ? 'multi-part course' : `${minutes}-minute session`} needs this many — each with the five elements above in full paragraphs, then a callout (\`> Golden Rule: ...\`).
 - \`## Interactive Applied Activity\`.
 - \`## Quick Assessment Quiz\` + \`### Answer Key\`.
 - \`## Key Takeaways & Recommended Resources\`.
 
+${isLong ? `\nIf one reply cannot hold the whole lecture at this depth, do not shorten it. Stop at the end of a complete module (never mid-paragraph) and write a final standalone line: **"— To be continued: type «أكمل» / "continue" and I will resume from the next module —"**, then resume in the next reply without repeating (the app merges the parts into one document).\n` : ''}
 ${tuning}
 Start directly with the \`#\` title with zero conversational filler.`.trim();
 }
@@ -587,6 +607,7 @@ function compileResearchPrompt({
     (answers.depth || '').includes('Deep');
 
   const trimmedSource = sourceContent ? sourceContent.trim() : '';
+  const target = summaryTarget(answers.depth || '', analysis?.words || 0);
 
   if (isAr) {
     const langLabel =
@@ -606,12 +627,12 @@ SOURCE_CONTENT>>>\n`
     const depthRule = isComprehensive
       ? `قواعد العمق والشمول (إلزامي — ممنوع الاختصار المخلّ!):
 - هذا كتاب/عمل علمي غني؛ **يُمنع منعاً باتاً اختصاره في صفحة أو صفحتين سطحيتين!**
-- قدّم تلخيصاً **وافياً، غزيراً، ومفصّلاً باباً باباً وفصلاً فصلاً** (بحد أدنى 2000 إلى 3500 كلمة في هذا الرد).
+- قدّم تلخيصاً **وافياً، غزيراً، ومفصّلاً باباً باباً وفصلاً فصلاً** (نحو ${target.words} كلمة على الأقل — يتناسب مع حجم المادة المرفقة).
 - استخرج لكل باب/فصل: **الفكرة الرئيسية + القواعد والضوابط الكلية + الشواهد والأمثلة النصية الدقيقة من الكتاب** (لا تكتفِ بعناوين عامة دون أمثلة!).
 - **الأمانة النصية في الشواهد:** حافظ على ذكر **الآيات القرآنية الكريمة** الواردة في الكتاب بنصّها الدقيق مع اسم السورة ورقم الآية وكذلك الأحاديث النبوية، ولا تحذفها أثناء التلخيص.
 - أضف جدولين مقارنين أو تلخيصيين على الأقل لترسيخ المفاهيم والفروق الدقيقة.
 - إذا كان الكتاب ضخماً ويحتاج أكثر من جزء لتغطيته بالكامل، غطِّ الجزء الأول بأقصى عمق ثم اختم بسطر واضح: **«نهاية الجزء الأول — لمتابعة التلخيص أرسل لي: أكمل الجزء الثاني من عند (اسم الفصل التالي)»** (وسيقوم المستخدم بدمج الأجزاء تلقائياً داخل التطبيق في مستند واحد كامل).`
-      : `قواعد العمق: قدّم تلخيصاً مركّزاً وعميق القيمة مع الحفاظ على القواعد والأمثلة والشواهد الأساسية دون حشو.`;
+      : `قواعد العمق: قدّم تلخيصاً مركّزاً وعميق القيمة في نحو ${target.words} كلمة (يتناسب مع حجم المادة ومستوى التفصيل المختار)، مع الحفاظ على القواعد والأمثلة والشواهد الأساسية دون حشو، ولكل باب/فصل فقرة شرح لا عنوان فقط.${target.multiPart ? '\n- إن لم يتسع الرد: توقّف عند نهاية باب كامل واكتب في سطر أخير: **«— يتبع: اكتب «أكمل» لأتابع —»**.' : ''}`;
 
     return `أنت باحث علمي ومحلل كتب أكاديمي متمرّس (Senior Scholarly Researcher & Book Analyst).
 
@@ -628,7 +649,7 @@ ${extraValues?.focusLens ? `- محاور التركيز المطلوبة: ${extr
 ${depthRule}
 
 الهيكل المطلوب بدقة (Markdown نظيف جاهز للتصدير الفوري كـ Word وPDF والتحويل إلى محاضرة أو عرض تقديمي):
-- \`# عنوان التلخيص أو البحث\` + سطر تعريفي بالمؤلف والهدف.
+- \`# <عنوان التلخيص أو البحث الحقيقي>\` + سطر تعريفي بالمؤلف والهدف (ما بين < > يُستبدل بنص حقيقي).
 - \`## بطاقة الكتاب والمنهجية\` (جدول Markdown يوضح: المؤلف، الفن/المجال، منهج المؤلف، أبرز ميزة في الكتاب).
 - \`## الفكرة المحورية والأطروحة المركزية\` + \`> القاعدة الذهبية: ...\`.
 - \`## التلخيص التفصيلي للأبواب والفصول\` (قسّمه بعناوين \`###\` لكل باب أو فصل مع شرح وافٍ وأمثلة وشواهد).
@@ -654,14 +675,14 @@ ${extraValues?.focusLens ? `- Analytical Focus: ${extraValues.focusLens}` : ''}
 ${
   isComprehensive
     ? `Depth Requirement (STRICT — NO superficial 1-page summaries!):
-- Deliver a thorough, chapter-by-chapter structured synthesis (aim for 1,800–3,000 words).
+- Deliver a thorough, chapter-by-chapter structured synthesis (at least ~${target.words} words, scaled to the source's length).
 - Extract core principles, concrete examples, scholarly nuances, and at least two structured comparison tables.
 - If the book is too large for a single pass, finish with a clear continuation marker so the user can request Part 2 seamlessly.`
-    : `Depth Requirement: Deliver a crisp, high-signal synthesis retaining essential principles and concrete examples.`
+    : `Depth Requirement: Deliver a high-signal synthesis of about ${target.words} words (scaled to the source and the chosen detail level), retaining essential principles and concrete examples, with an explanatory paragraph per chapter — not headings only.${target.multiPart ? '\n- If one reply cannot hold it, stop at the end of a complete chapter and write a final line: **"— To be continued: type «أكمل» / continue —"**.' : ''}`
 }
 
 Required Clean Markdown Structure:
-- \`# Title\` + concise subtitle.
+- \`# <the real title>\` + concise subtitle (replace anything in < > with real text).
 - \`## Overview & Author Methodology\` (Markdown table).
 - \`## Core Thesis\` + \`> Key Insight: ...\`.
 - \`## Detailed Chapter-by-Chapter Synthesis\` (using \`###\` subsections with concrete examples).
@@ -794,7 +815,7 @@ function compileDocumentsPrompt({
   if (isAr) {
     const typeRules = isCV
       ? `قواعد السيرة الذاتية الاحترافية المتوافقة مع أنظمة التوظيف (ATS-Ready):
-- ابدأ بـ \`# الاسم الكامل — المسمى الوظيفي المستهدف\` ثم سطر بيانات التواصل المنظّم.
+- ابدأ بـ \`# <الاسم الكامل> — <المسمى الوظيفي المستهدف>\` ثم سطر بيانات التواصل المنظّم.
 - أضف \`## الملخص المهني\` (3–4 سطور مركّزة تبرز الخبرة والقيمة المضافة).
 - أضف \`## الكفاءات والمهارات الأساسية\` (مصنّفة بوضوح بكلمات مفتاحية دقيقة).
 - أضف \`## الخبرات العملية والإنجازات\` بصيغة: **المسمى | الجهة | الفترة** وتحتها نقاط تبدأ بأفعال إنجاز قوية مع أرقام ونسب (مثال: «قُدتُ فريقاً... مما رفع الكفاءة بنسبة 30%»).
@@ -802,7 +823,7 @@ function compileDocumentsPrompt({
 - ممنوع الجداول المعقدة أو الحشو الإنشائي.`
       : isReport
         ? `قواعد التقرير الإداري/التنفيذي الاحترافي:
-- ابدأ بـ \`# عنوان التقرير التنفيذي\` + جدول بيانات التقرير (التاريخ، الجهة، الفترة، المُعِدّ).
+- ابدأ بـ \`# <عنوان التقرير الحقيقي>\` + جدول بيانات التقرير (التاريخ، الجهة، الفترة، المُعِدّ).
 - أضف \`## الملخص التنفيذي\` + \`> أبرز نتيجة محققة: ...\`.
 - أضف جدول \`## مؤشرات الأداء والإنجازات الرئيسية (KPIs)\` (المؤشر | المستهدف | المحقق | الحالة).
 - أضف \`## أبرز التحديات والدروس المستفادة\` و\`## التوصيات والقرارات المطلوبة\` بخطوات مرقّمة.`
@@ -840,12 +861,12 @@ ${extraValues?.keyAchievements ? `- Key Facts / Metrics: ${extraValues.keyAchiev
 ${
   isCV
     ? `ATS-Ready CV Rules:
-- Start with \`# Full Name — Target Role\` and clean contact line.
+- Start with \`# <Full Name> — <Target Role>\` and clean contact line.
 - Include \`## Executive Summary\`, \`## Core Competencies\`, \`## Professional Experience\` (action verb + measurable % impact bullets), \`## Education & Certifications\`, and \`## Languages\`.
 - Keep clean single-column Markdown (no complex tables that break ATS parsers).`
     : isReport
       ? `Executive Report Rules:
-- Start with \`# Executive Report Title\` + metadata table.
+- Start with \`# <the real report title>\` + metadata table.
 - Include \`## Executive Summary\`, a \`## Key Performance Indicators (KPIs)\` Markdown table, \`## Challenges & Risks\`, and numbered \`## Recommendations & Next Decisions\`.`
       : `Formal Letter Rules:
 - Start with \`# Formal Letter: ...\` + formal header (Date, To, Subject).
@@ -1083,8 +1104,8 @@ function tidyPrompt(text) {
 // leaving the user unsure what to copy back. Every prompt ends by asking for
 // one plain-text reply the user can copy with the chat's copy button.
 export const TEXT_ONLY_RULE = {
-  ar: 'قاعدة الإخراج النهائية: اكتب ردك كاملاً نصاً فقط في رسالة واحدة. لا تولّد أي صور، ولا تبحث في الإنترنت، ولا تُدرج صوراً أو روابط. إن طُلبت برومبتات صور فاكتبها نصاً داخل كتل الكود فقط دون تنفيذها. سينسخ المستخدم ردك بزر النسخ ويلصقه في التطبيق.',
-  en: 'Final output rule: write your whole reply as plain text in a single message. Do not generate any images, do not browse the web, and do not insert images or links. If image prompts are requested, write them as text inside code blocks only; do not run them. The user will copy your reply with the copy button and paste it into the app.'
+  ar: 'قاعدة الإخراج النهائية: اكتب ردك نصاً فقط (في رسالة واحدة ما لم يُطلب منك أعلاه التوقف والمتابعة بـ«أكمل»). لا تولّد أي صور، ولا تبحث في الإنترنت، ولا تُدرج صوراً أو روابط. إن طُلبت برومبتات صور فاكتبها نصاً داخل كتل الكود فقط دون تنفيذها. سينسخ المستخدم ردك بزر النسخ ويلصقه في التطبيق.',
+  en: 'Final output rule: write your reply as plain text only (in a single message unless the instructions above let you stop and continue after "continue"). Do not generate any images, do not browse the web, and do not insert images or links. If image prompts are requested, write them as text inside code blocks only; do not run them. The user will copy your reply with the copy button and paste it into the app.'
 };
 
 // Verses came back in plain "quotes" with labels like «جملة قرآنية محورية:».

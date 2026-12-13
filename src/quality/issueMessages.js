@@ -7,6 +7,10 @@ const ISSUES = {
     ar: { user: 'لا يوجد عنوان رئيسي (#).', model: 'ابدأ المخرج بعنوان رئيسي واحد بصيغة (# العنوان).' },
     en: { user: 'No main title (#).', model: 'Start the output with a single main title (# Title).' }
   },
+  placeholderTitle: {
+    ar: { user: 'عنوان قالب منسوخ حرفياً: «{title}». اكتب عنواناً حقيقياً من محرر الشريحة، أو اطلب الإصلاح من النموذج.', model: 'العنوان «{title}» نصّ قالب نُسخ حرفياً؛ استبدله بعنوان حقيقي يلخّص محتوى هذا القسم أو الشريحة.' },
+    en: { user: 'A template title was copied verbatim: "{title}". Write a real title in the slide editor, or ask the AI to fix it.', model: 'The heading "{title}" is template text copied verbatim; replace it with a real title that sums up that section or slide.' }
+  },
   tooShort: {
     ar: { user: 'الرد قصير جداً.', model: 'المخرج مختصر أكثر من اللازم؛ أكمل كل الأقسام المطلوبة بمحتوى كامل.' },
     en: { user: 'The response is very short.', model: 'The output is far too short; complete every required section in full.' }

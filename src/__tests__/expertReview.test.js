@@ -36,14 +36,14 @@ Patience is important.
 > Expert note: none`;
 
 describe('lecture rubric', () => {
-  it('passes a well-built Arabic lecture', () => {
+  it('passes a well-built Arabic lecture on structure (its axes are too short for depth)', () => {
     const plan = buildExpertPlan('lectures', { answers: { duration: '30 دقيقة' }, lang: 'ar' });
-    expect(failIds(reviewContent('lectures', LECTURE_AR, plan))).toEqual([]);
+    expect(failIds(reviewContent('lectures', LECTURE_AR, plan))).toEqual(['depthForDuration']);
   });
 
   it('fails vague English objectives, missing agenda, missing example, too few questions', () => {
     const plan = buildExpertPlan('lectures', { answers: { duration: '30 Minutes' }, lang: 'en' });
-    expect(failIds(reviewContent('lectures', LECTURE_EN_BAD, plan))).toEqual(['measurableObjectives', 'assessmentPerObjective', 'agendaSum', 'examplePerAxis']);
+    expect(failIds(reviewContent('lectures', LECTURE_EN_BAD, plan))).toEqual(['measurableObjectives', 'assessmentPerObjective', 'agendaSum', 'examplePerAxis', 'depthForDuration']);
   });
 
   it('flags an agenda that does not add up to the duration', () => {

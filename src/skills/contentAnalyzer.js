@@ -42,8 +42,18 @@ export function analyzeSourceContent(rawText = '') {
   };
 }
 
-export async function extractTextFromUploadedFile(file) {
+export async function extractTextFromUploadedFile(file, { onProgress } = {}) {
   const name = (file.name || '').toLowerCase();
+
+  if (name.endsWith('.pdf') || file.type === 'application/pdf') {
+    let mod;
+    try {
+      mod = await import('./pdfExtractor'); // pdf.js loads only for PDFs
+    } catch (err) {
+      throw Object.assign(new Error('PDF_LOAD_FAILED', { cause: err }), { code: 'PDF_LOAD_FAILED' });
+    }
+    return await mod.extractTextFromPdf(file, { onProgress });
+  }
 
   if (name.endsWith('.txt') || name.endsWith('.md') || name.endsWith('.markdown')) {
     return await file.text();
@@ -84,5 +94,5 @@ export async function extractTextFromUploadedFile(file) {
     return extractedLines.join('\n\n');
   }
 
-  throw new Error('UNSUPPORTED_FILE');
+  throw Object.assign(new Error('UNSUPPORTED_FILE'), { code: 'fileUnsupportedToast' });
 }

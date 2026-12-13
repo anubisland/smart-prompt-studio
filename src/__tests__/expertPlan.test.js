@@ -24,7 +24,7 @@ describe('lecture plan — timed agenda', () => {
     it(`agenda minutes sum exactly to the total (${duration || 'unanswered'})`, () => {
       const plan = buildExpertPlan('lectures', { idea: 'x', answers: { duration }, lang: 'ar' });
       expect(sumMinutes(plan)).toBe(plan.total ?? 45);
-      expect(plan.sections).toHaveLength(7);
+      expect(plan.sections).toHaveLength(4 + plan.depth.axes);
     });
   }
 

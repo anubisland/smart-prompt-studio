@@ -18,6 +18,8 @@ import { buildExpertPlan } from './expert/expertPlan';
 import { extractExpertNote, reviewContent } from './expert/expertReview';
 import { readClipboardMarkdown } from './clipboard/readClipboard';
 import { countWords } from './books/bookSplitter';
+import { hasContinuationCue } from './utils/continuation';
+import { expandSlides } from './utils/slideSet';
 import { getDefaultThemeForWorkflow, getThemeById } from './skills/themeLibrary';
 import { analyzeSourceContent, extractTextFromUploadedFile } from './skills/contentAnalyzer';
 import {
@@ -261,11 +263,14 @@ export default function App() {
     }
   };
 
+  const [uploadProgress, setUploadProgress] = useState('');
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const extracted = await extractTextFromUploadedFile(file);
+      const extracted = await extractTextFromUploadedFile(file, {
+        onProgress: (page, total) => setUploadProgress(t.pdfReadingProgress.replace('{page}', page).replace('{total}', total))
+      });
       setSourceContent(extracted);
       setInputMode('source');
       const analysis = analyzeSourceContent(extracted);
@@ -273,9 +278,12 @@ export default function App() {
         setIdea(analysis.firstTitle);
       }
       showToast(t.fileLoadedToast);
-    } catch {
-      showToast(t.fileUnsupportedToast);
+    } catch (err) {
+      console.error('[upload]', file.name, err, err?.cause);
+      const code = typeof err?.code === 'string' ? err.code : 'FILE_READ_FAILED';
+      showToast(t[code] || t.FILE_READ_FAILED);
     } finally {
+      setUploadProgress('');
       e.target.value = '';
     }
   };
@@ -380,14 +388,10 @@ export default function App() {
   );
   const expertNote = useMemo(() => extractExpertNote(responseCheck.text), [responseCheck]);
   const parsedDoc = useMemo(() => parseMarkdownDocument(responseCheck.text), [responseCheck]);
-  const parsedSlides = useMemo(() => parseSlidesFromMarkdown(responseCheck.text), [responseCheck]);
-  const hasNextPartCue = useMemo(() => {
-    if (!aiResponse.trim()) return false;
-    const tail = aiResponse.trim().slice(-600);
-    return /(نهاية الجزء|الجزء الثاني|الجزء الثالث|الجزء التالي|أكمل الجزء|لمتابعة التلخيص|يتبع في الجزء|End of Part|Continue to Part|Part 2|next part)/i.test(
-      tail
-    );
-  }, [aiResponse]);
+  // Dense slides are split here, once, so the preview and every export show
+  // the same slide set (src/utils/slideSet.js).
+  const parsedSlides = useMemo(() => expandSlides(parseSlidesFromMarkdown(responseCheck.text), designConfig), [responseCheck, designConfig]);
+  const hasNextPartCue = useMemo(() => hasContinuationCue(aiResponse), [aiResponse]);
 
   const handleExport = async (type) => {
     if (!aiResponse.trim()) return;
@@ -718,6 +722,7 @@ export default function App() {
             extraValues={extraValues}
             fileInputRef={fileInputRef}
             handleFileUpload={handleFileUpload}
+            uploadProgress={uploadProgress}
             handleGeneratePrompt={handleGeneratePrompt}
             history={history}
             idea={idea}
@@ -783,6 +788,7 @@ export default function App() {
             handleSaveHistory={handleSaveHistory}
             handleSmartHandoff={handleSmartHandoff}
             responseCheck={responseCheck}
+            promptText={customPrompt}
             selectedModel={selectedModel}
             handoffOptions={handoffOptions}
             hasNextPartCue={hasNextPartCue}

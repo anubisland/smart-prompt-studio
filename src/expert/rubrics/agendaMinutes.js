@@ -29,7 +29,9 @@ function tableColumnSum(table) {
   const col = table[0].findIndex((h, i) => i > 0 && MINUTE_HEADER.test(h));
   if (col < 0) return 0;
   return table.slice(1)
-    .filter((r) => !TOTAL_LINE.test(r[0] || ''))
+    // A total row is labelled by a short cell («المجموع»); a topic that merely
+    // mentions «المدة» is a real row.
+    .filter((r) => !r.some((c, i) => i !== col && c.length <= 20 && TOTAL_LINE.test(c)))
     .reduce((sum, r) => sum + (Number((r[col] || '').match(/^\d+/)?.[0]) || 0), 0);
 }
 
