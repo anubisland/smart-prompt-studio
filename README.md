@@ -25,3 +25,7 @@ npm run dev
 ```bash
 npm run build
 ```
+
+## Hosting
+
+Served at https://prompt.elwazir.org (self-hosted). Deploy with `scripts/deploy_elwazir.sh` (builds with `npm ci && npm run build`, then rsyncs `dist/` over the Cloudflare Access SSH tunnel). The GitHub Pages workflow is unchanged; the Vite `base` is relative (`./`), so the same build works at both paths.
