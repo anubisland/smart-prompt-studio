@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-prompt-studio-v2.10';
+const CACHE_NAME = 'smart-prompt-studio-v2.10.1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -52,7 +52,9 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() =>
+          caches.match(event.request).then((hit) => hit || caches.match('./index.html'))
+        )
     );
     return;
   }
